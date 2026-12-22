@@ -1,0 +1,67 @@
+{% macro nav_link(endpoint, text, also=()) %}
+<a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint or request.endpoint in also %}aria-current="page"{% endif %}>{{ text }}</a>
+{% endmacro %}
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{% endblock %} | FITTAU</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/mark.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    <header class="site-header">
+        <a class="logo" href="{{ url_for('homepage') }}" aria-label="FITTAU, עמוד הבית">
+            <img class="logo-mark" src="{{ url_for('static', filename='img/mark.svg') }}" alt="" width="40" height="28">
+            <img class="logo-dark" src="{{ url_for('static', filename='img/wordmark-dark.svg') }}" alt="FITTAU" width="104" height="26">
+            <img class="logo-light" src="{{ url_for('static', filename='img/wordmark-light.svg') }}" alt="FITTAU" width="104" height="26">
+        </a>
+
+        <nav class="main-nav" aria-label="תפריט ראשי">
+            {% if session.user_type == 'trainee' %}
+                {{ nav_link('my_area', 'האזור האישי') }}
+                {{ nav_link('schedule', 'לוח אימונים', ['register_workout']) }}
+            {% elif session.user_type == 'manager' %}
+                {{ nav_link('dashboard', 'לוח בקרה') }}
+                {{ nav_link('workouts', 'לוח אימונים') }}
+                {{ nav_link('members', 'מנויים', ['member_details']) }}
+                {{ nav_link('trainers', 'מאמנים', ['add_trainer']) }}
+                {{ nav_link('catalog', 'אימונים ומחירים', ['add_special_type']) }}
+                {{ nav_link('reports', 'דוחות') }}
+            {% elif request.endpoint == 'homepage' %}
+                <a href="#classes">אימונים</a>
+                <a href="#trainers">מאמנים</a>
+                <a href="#prices">מחירים</a>
+            {% endif %}
+        </nav>
+
+        <div class="user-menu">
+            {% if session.user_type %}
+                <span class="hello">שלום, {{ session.user_name }}</span>
+                <a href="{{ url_for('logout') }}">התנתקות</a>
+            {% else %}
+                <a href="{{ url_for('login') }}">התחברות</a>
+                <a class="button small" href="{{ url_for('register') }}">הרשמה</a>
+            {% endif %}
+        </div>
+    </header>
+
+    {% block hero %}{% endblock %}
+
+    <main>
+        {% for category, message in get_flashed_messages(with_categories=true) %}
+            <p class="message {{ category }}" role="alert">{{ message }}</p>
+        {% endfor %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <img src="{{ url_for('static', filename='img/lotus-green.svg') }}" alt="" width="92" height="60">
+        <img src="{{ url_for('static', filename='img/wordmark-light.svg') }}" alt="FITTAU" width="150" height="38">
+        <p>סטודיו ליוגה. אימונים של 60 דקות, בכל ימות השבוע.</p>
+    </footer>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}מנויים{% endblock %}
+
+{% block content %}
+<h1>מנויים</h1>
+
+<form class="filters" method="get" action="{{ url_for('members') }}">
+    <label>שם או תעודת זהות
+        <input type="search" name="search" value="{{ search }}"></label>
+    <label>סטטוס
+        <select name="status">
+            <option value="">הכול</option>
+            <option value="active" {% if status == 'active' %}selected{% endif %}>פעיל</option>
+            <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>לא פעיל</option>
+            <option value="pending" {% if status == 'pending' %}selected{% endif %}>ממתין לאישור</option>
+        </select></label>
+    <button type="submit">חיפוש</button>
+    {% if search or status %}<a href="{{ url_for('members') }}">ניקוי</a>{% endif %}
+</form>
+
+{% if members %}
+<section class="panel">
+<p class="hint">נמצאו {{ members|length }}</p>
+<div class="table-wrap">
+<table>
+    <thead><tr><th>שם</th><th>תעודת זהות</th><th>טלפון</th><th>דוא"ל</th><th>סטטוס</th><th>מנוי</th><th>בתוקף עד</th><th>פרטים</th></tr></thead>
+    <tbody>
+    {% for m in members %}
+    <tr>
+        <td><b>{{ m.full_name }}</b></td>
+        <td>{{ m.trainee_id }}</td>
+        <td><span dir="ltr">{{ m.phone }}</span></td>
+        <td><span dir="ltr">{{ m.email }}</span></td>
+        <td>
+            {% if m.status == 'active' %}<span class="badge good">פעיל</span>
+            {% elif m.status == 'pending' %}<span class="badge">ממתין לאישור</span>
+            {% else %}<span class="badge bad">לא פעיל</span>{% endif %}
+        </td>
+        <td>{{ m.plan_name or '–' }}</td>
+        <td>{{ m.end_date or '–' }}</td>
+        <td><a href="{{ url_for('member_details', trainee_id=m.trainee_id) }}">לפרטים</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div>
+</section>
+{% else %}
+<div class="empty">
+    <img src="{{ url_for('static', filename='img/mat.svg') }}" alt="" width="230" height="168">
+    <p>לא נמצאו מנויים שמתאימים לחיפוש.</p>
+</div>
+{% endif %}
+{% endblock %}

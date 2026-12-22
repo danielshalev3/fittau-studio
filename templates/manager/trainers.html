@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block title %}מאמנים{% endblock %}
+
+{% block content %}
+<h1>מאמנים</h1>
+
+<section>
+    <h2>מאמנים פעילים ({{ active|length }})</h2>
+    <div class="cards wide">
+    {% for t in active %}
+    <article class="card">
+        <h3>{{ t.full_name }}</h3>
+        <dl class="details">
+            <dt>תעודת זהות</dt><dd>{{ t.trainer_id }}</dd>
+            <dt>טלפון</dt><dd><span dir="ltr">{{ t.phone }}</span></dd>
+            <dt>תאריך לידה</dt><dd>{{ t.birth_date }}</dd>
+            <dt>אימונים עתידיים</dt><dd>{{ t.future_workouts }}</dd>
+        </dl>
+
+        <form method="post" action="{{ url_for('update_certifications') }}">
+            <input type="hidden" name="trainer_id" value="{{ t.trainer_id }}">
+            <fieldset>
+                <legend>הסמכות לאימונים מיוחדים</legend>
+                {% for c in t.certifications %}
+                <label class="pill">
+                    <input type="checkbox" name="certifications" value="{{ c.type_name }}"
+                           {% if c.certified %}checked{% endif %} {% if c.locked %}disabled{% endif %}>
+                    {{ c.type_name }}{% if c.locked %} <span class="lock">משובץ</span>{% endif %}</label>
+                {# a disabled checkbox is not sent, so a locked certification is sent here #}
+                {% if c.locked %}<input type="hidden" name="certifications" value="{{ c.type_name }}">{% endif %}
+                {% endfor %}
+            </fieldset>
+            <button type="submit">שמירת הסמכות</button>
+        </form>
+
+        <form method="post" action="{{ url_for('remove_trainer') }}"
+              onsubmit="return confirm('להסיר את המאמן מהסטודיו? לא יהיה אפשר לשבץ אותו לאימונים חדשים.');">
+            <input type="hidden" name="trainer_id" value="{{ t.trainer_id }}">
+            <button type="submit" class="danger">הסרת המאמן</button>
+        </form>
+    </article>
+    {% else %}
+    <p>אין מאמנים פעילים.</p>
+    {% endfor %}
+    </div>
+    <p class="hint">הסמכה שמסומנת "משובץ" נעולה, כי המאמן משובץ לאימון עתידי מאותו סוג. כדי להסיר אותה קודם מחליפים את המאמן ב<a href="{{ url_for('workouts') }}">לוח האימונים</a>.</p>
+</section>
+
+<section class="panel">
+    <h2>הוספת מאמן</h2>
+    <form class="form columns" method="post" action="{{ url_for('add_trainer') }}">
+        <label>שם פרטי
+            <input type="text" name="f_name" maxlength="45" value="{{ form.f_name }}" required></label>
+        <label>שם משפחה
+            <input type="text" name="l_name" maxlength="45" value="{{ form.l_name }}" required></label>
+        <label>תעודת זהות
+            <input type="text" name="trainer_id" inputmode="numeric" pattern="[0-9]{9}" maxlength="9"
+                   title="9 ספרות, כולל ספרת ביקורת" dir="ltr" value="{{ form.trainer_id }}" required></label>
+        <label>טלפון
+            <input type="tel" name="phone" pattern="0[0-9]{1,2}-?[0-9]{7}" maxlength="15"
+                   title="לדוגמה 050-1234567" dir="ltr" value="{{ form.phone }}" required></label>
+        <label>תאריך לידה
+            <input type="date" name="birth_date" max="{{ today }}" value="{{ form.birth_date }}" required></label>
+        <fieldset>
+            <legend>הסמכות (לא חובה)</legend>
+            {% for type_name in special_types %}
+            <label class="pill"><input type="checkbox" name="certifications" value="{{ type_name }}"> {{ type_name }}</label>
+            {% endfor %}
+        </fieldset>
+        <button type="submit">הוספת מאמן</button>
+    </form>
+</section>
+
+{% if removed %}
+<section class="panel">
+    <h2>מאמנים שהוסרו</h2>
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>שם</th><th>תעודת זהות</th><th>טלפון</th><th>תאריך הסרה</th><th>אימונים עתידיים שנשארו</th></tr></thead>
+        <tbody>
+        {% for t in removed %}
+        <tr><td>{{ t.full_name }}</td><td>{{ t.trainer_id }}</td><td><span dir="ltr">{{ t.phone }}</span></td>
+            <td>{{ t.removal_date }}</td><td>{{ t.future_workouts }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

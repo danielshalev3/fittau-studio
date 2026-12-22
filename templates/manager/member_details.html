@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}{{ member.full_name }}{% endblock %}
+
+{% block content %}
+<p><a href="{{ url_for('members') }}">חזרה לרשימת המנויים</a></p>
+<h1>{{ member.full_name }}</h1>
+
+<section class="status-line">
+    {% if member.status == 'active' %}
+    <p><span class="badge good">פעיל</span> מנוי {{ member.plan_name }}, עד {{ member.end_date }}.</p>
+    {% elif member.status == 'pending' %}
+    <p><span class="badge">ממתין לאישור</span></p>
+    <form method="post" action="{{ url_for('approve_trainee') }}">
+        <input type="hidden" name="trainee_id" value="{{ member.trainee_id }}">
+        <button type="submit">אישור המשתמש</button>
+    </form>
+    {% else %}
+    <p><span class="badge bad">לא פעיל</span>
+        {% if not member.health_declaration %}הצהרת הבריאות לא חתומה.{% endif %}
+        {% if not member.end_date %}אין מנוי ששולם להיום.{% endif %}</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <h2>פרטים אישיים</h2>
+    <dl class="details spread">
+        <dt>תעודת זהות</dt><dd>{{ member.trainee_id }}</dd>
+        <dt>טלפון</dt><dd><span dir="ltr">{{ member.phone }}</span></dd>
+        <dt>דוא"ל</dt><dd><span dir="ltr">{{ member.email }}</span></dd>
+        <dt>תאריך לידה</dt><dd>{{ member.birth_date }}</dd>
+        <dt>כתובת</dt><dd>{{ member.street }} {{ member.house_number }}, {{ member.city }}</dd>
+        <dt>תאריך הרשמה</dt><dd>{{ member.registration_date }}</dd>
+        <dt>תאריך אישור</dt><dd>{{ member.approval_date or 'עוד לא אושר' }}</dd>
+        <dt>הצהרת בריאות</dt><dd>{% if member.health_declaration %}חתומה{% else %}לא חתומה{% endif %}</dd>
+    </dl>
+</section>
+
+<section class="panel">
+    <h2>רכישות מנוי</h2>
+    {% if purchases %}
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>תאריך רכישה</th><th>מנוי</th><th>תחילה</th><th>סיום</th><th>שולם</th></tr></thead>
+        <tbody>
+        {% for p in purchases %}
+        <tr><td>{{ p.purchase_date }}</td><td>{{ p.plan_name }}</td><td>{{ p.start_date }}</td><td>{{ p.end_date }}</td>
+            <td>{{ '{:g}'.format(p.amount_paid|float) }} ₪</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr><th colspan="4">סך הכול</th><td>{{ '{:,.2f}'.format(totals.memberships|float) }} ₪</td></tr></tfoot>
+    </table>
+    </div>
+    {% else %}
+    <p>אין רכישות מנוי.</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <h2>הרשמות לאימונים</h2>
+    {% if registrations %}
+    <p>{{ totals.active }} הרשמות פעילות, {{ totals.cancelled }} ביטולים.</p>
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>תאריך</th><th>שעה</th><th>אימון</th><th>מאמן</th><th>תשלום נוסף</th><th>סטטוס</th></tr></thead>
+        <tbody>
+        {% for r in registrations %}
+        <tr>
+            <td>{{ r.date_text }}</td>
+            <td>{{ r.start_time }}</td>
+            <td>{{ r.type_name or 'אימון רגיל' }}</td>
+            <td>{{ r.trainer_name }}</td>
+            <td>{% if r.amount_paid %}{{ '{:g}'.format(r.amount_paid|float) }} ₪{% else %}ללא{% endif %}</td>
+            <td>
+                {% if r.state == 'cancelled' %}<span class="badge bad">בוטל</span>
+                {% elif r.state == 'future' %}<span class="badge good">עתידי</span>
+                {% else %}<span class="badge">התקיים</span>{% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr><th colspan="4">סך התשלומים הנוספים</th><td colspan="2">{{ '{:,.2f}'.format(totals.extra|float) }} ₪</td></tr></tfoot>
+    </table>
+    </div>
+    {% else %}
+    <p>אין הרשמות לאימונים.</p>
+    {% endif %}
+</section>
+{% endblock %}

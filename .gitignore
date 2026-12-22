@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# FITTAU: PyCharm settings (they hold the local database password) and a local tool folder
+.idea/
+skills/
+.DS_Store

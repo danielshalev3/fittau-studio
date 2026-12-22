@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% block title %}דוחות{% endblock %}
+
+{% macro money(amount) %}{{ '{:,.2f}'.format((amount or 0)|float) }} ₪{% endmacro %}
+{% macro percent(value) %}{% if value is none %}–{% else %}{{ '{:.1f}'.format(value|float) }}%{% endif %}{% endmacro %}
+{# A horizontal bar next to a number. #}
+{% macro bar(value, max_value) %}<span class="bar" aria-hidden="true"><span style="width: {{ (100 * (value or 0)|float / max_value|float)|round(1) if max_value else 0 }}%"></span></span>{% endmacro %}
+
+{% block content %}
+<h1>דוחות</h1>
+
+<form class="filters" method="get" action="{{ url_for('reports') }}">
+    <label>מתאריך <input type="date" name="date_from" value="{{ date_from }}" required></label>
+    <label>עד תאריך <input type="date" name="date_to" value="{{ date_to }}" required></label>
+    <button type="submit">הצגה</button>
+</form>
+
+{% set membership_total = revenue|sum(attribute='membership_revenue') %}
+{% set extra_total = revenue|sum(attribute='extra_revenue') %}
+
+<section class="stats eight" aria-label="תמצית">
+    <div class="stat"><span class="number">{{ users.active }}</span> מנויים פעילים</div>
+    <div class="stat"><span class="number">{{ users.inactive }}</span> מנויים לא פעילים</div>
+    <div class="stat"><span class="number">{{ users.pending }}</span> ממתינים לאישור</div>
+    <div class="stat"><span class="number">{{ summary.registrations }}</span> הרשמות לאימונים</div>
+    <div class="stat"><span class="number">{{ summary.cancelled }}</span> ביטולי הרשמות</div>
+    <div class="stat"><span class="number">{{ percent(occupancy_total.occupancy_rate) }}</span> תפוסה ממוצעת</div>
+    <div class="stat"><span class="number">{{ money(membership_total) }}</span> הכנסות ממנויים</div>
+    <div class="stat"><span class="number">{{ money(extra_total) }}</span> תשלומים על אימונים מיוחדים</div>
+</section>
+
+<nav class="report-nav" aria-label="מעבר לדוח">
+    <a href="#users">משתמשים</a>
+    <a href="#registrations">הרשמות וביטולים</a>
+    <a href="#occupancy">תפוסה</a>
+    <a href="#revenue">הכנסות</a>
+    <a href="#types">אימונים מיוחדים</a>
+    <a href="#trainers">מאמנים</a>
+</nav>
+
+<section class="panel" id="users">
+    <h2>1. מצב המשתמשים</h2>
+    <p class="hint">נכון להיום, בלי קשר לתקופה שנבחרה. מנוי פעיל: מאושר, עם הצהרת בריאות חתומה ומנוי ששולם ומכסה את היום.</p>
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>סטטוס</th><th>מספר משתמשים</th><th>חלק מהכלל</th></tr></thead>
+        <tbody>
+            <tr><td>מנויים פעילים</td><td>{{ users.active }}</td><td>{{ bar(users.active, users.total) }}</td></tr>
+            <tr><td>מנויים לא פעילים</td><td>{{ users.inactive }}</td><td>{{ bar(users.inactive, users.total) }}</td></tr>
+            <tr class="sub"><td>מתוכם: אין מנוי ששולם להיום</td><td>{{ users.no_membership }}</td><td></td></tr>
+            <tr class="sub"><td>מתוכם: יש מנוי, אבל ההצהרה לא חתומה</td><td>{{ users.not_signed }}</td><td></td></tr>
+            <tr><td>ממתינים לאישור</td><td>{{ users.pending }}</td><td>{{ bar(users.pending, users.total) }}</td></tr>
+        </tbody>
+        <tfoot><tr><th>סך הכול</th><td>{{ users.total }}</td><td></td></tr></tfoot>
+    </table>
+    </div>
+</section>
+
+<section class="panel" id="registrations">
+    <h2>2. הרשמות וביטולים לפי חודש</h2>
+    <p class="hint">לפי תאריך האימון.</p>
+    {% if monthly %}
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>חודש</th><th>פעילות, אימון רגיל</th><th>פעילות, אימון מיוחד</th><th>ביטולים</th><th>סך ההרשמות</th><th>שיעור ביטולים</th></tr></thead>
+        <tbody>
+        {% for row in monthly %}
+        <tr><td>{{ row.month }}</td><td>{{ row.regular_active }}</td><td>{{ row.special_active }}</td><td>{{ row.cancelled }}</td>
+            <td>{{ row.total }} {{ bar(row.total, monthly|map(attribute='total')|max) }}</td><td>{{ percent(row.cancel_rate) }}</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr><th>סך הכול</th><td>{{ monthly|sum(attribute='regular_active') }}</td><td>{{ monthly|sum(attribute='special_active') }}</td>
+            <td>{{ summary.cancelled }}</td><td>{{ summary.registrations }}</td>
+            <td>{{ percent(100 * summary.cancelled / summary.registrations if summary.registrations else none) }}</td></tr></tfoot>
+    </table>
+    </div>
+    {% else %}<p>אין הרשמות בתקופה הזו.</p>{% endif %}
+</section>
+
+<section class="panel" id="occupancy">
+    <h2>3. תפוסה לפי מועד קבוע</h2>
+    <p class="hint">רק אימונים שכבר התקיימו בתקופה, לפי הרשמות פעילות. מהמועד המבוקש ביותר לפחות מבוקש.</p>
+    {% if occupancy_total.workouts %}
+    <p>{{ occupancy_total.workouts }} אימונים, {{ occupancy_total.participants }} הרשמות מתוך {{ occupancy_total.capacity }} מקומות.</p>
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>יום</th><th>שעה</th><th>סוג</th><th>אימונים שהתקיימו</th><th>משתתפים בממוצע</th><th>מקומות בממוצע</th><th>תפוסה</th></tr></thead>
+        <tbody>
+        {% for row in occupancy %}
+        <tr><td>{{ row.day_name }}</td><td>{{ row.start_time }}</td><td>{% if row.kind == 'Special' %}מיוחד{% else %}רגיל{% endif %}</td>
+            <td>{{ row.workouts }}</td>
+            <td>{% if row.workouts %}{{ '{:.1f}'.format(row.avg_participants|float) }}{% else %}–{% endif %}</td>
+            <td>{% if row.workouts %}{{ '{:.1f}'.format(row.capacity|float) }}{% else %}–{% endif %}</td>
+            <td>{{ percent(row.occupancy_rate) }} {{ bar(row.occupancy_rate, 100) }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}<p>לא התקיימו אימונים בתקופה הזו.</p>{% endif %}
+</section>
+
+<section class="panel" id="revenue">
+    <h2>4. הכנסות לפי חודש</h2>
+    <p class="hint">מנוי נספר בחודש הרכישה. תשלום על אימון מיוחד נספר בחודש שבו האימון מתקיים, כולל הרשמות שבוטלו, כי התשלום לא מוחזר.</p>
+    {% if revenue %}
+    {% set top = revenue|map(attribute='total_revenue')|max %}
+    <figure class="chart">
+        <figcaption><span class="key memberships"></span> ממנויים <span class="key extra"></span> מאימונים מיוחדים</figcaption>
+        <div class="columns-chart" aria-hidden="true">
+            {% for row in revenue %}
+            <div class="column" tabindex="-1">
+                <b>{{ '{:,.0f}'.format(row.total_revenue|float) }}</b>
+                <span class="stack" style="height: {{ (100 * row.total_revenue|float / top|float)|round(1) if top else 0 }}%">
+                    {% if row.extra_revenue %}<i class="extra" style="flex-grow: {{ row.extra_revenue|float }}"></i>{% endif %}
+                    {% if row.membership_revenue %}<i class="memberships" style="flex-grow: {{ row.membership_revenue|float }}"></i>{% endif %}
+                </span>
+                <span dir="ltr">{{ row.month }}</span>
+                <span class="tip">ממנויים: {{ money(row.membership_revenue) }}<br>מאימונים מיוחדים: {{ money(row.extra_revenue) }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </figure>
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>חודש</th><th>ממנויים</th><th>מאימונים מיוחדים</th><th>סך הכול</th></tr></thead>
+        <tbody>
+        {% for row in revenue %}
+        <tr><td>{{ row.month }}</td><td>{{ money(row.membership_revenue) }}</td><td>{{ money(row.extra_revenue) }}</td>
+            <td>{{ money(row.total_revenue) }} {{ bar(row.total_revenue, revenue|map(attribute='total_revenue')|max) }}</td></tr>
+        {% endfor %}
+        </tbody>
+        <tfoot><tr><th>סך הכול</th><td>{{ money(membership_total) }}</td><td>{{ money(extra_total) }}</td><td>{{ money(membership_total + extra_total) }}</td></tr></tfoot>
+    </table>
+    </div>
+
+    <h3>מכירות לפי מסלול</h3>
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>מסלול</th><th>רכישות</th><th>הכנסות</th></tr></thead>
+        <tbody>
+        {% for row in plan_sales %}
+        <tr><td>{{ row.plan_name }}</td><td>{{ row.purchases }}</td><td>{{ money(row.revenue) }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}<p>אין הכנסות בתקופה הזו.</p>{% endif %}
+</section>
+
+<section class="panel" id="types">
+    <h2>5. אימונים מיוחדים לפי סוג</h2>
+    <p class="hint">רק אימונים שכבר התקיימו בתקופה.</p>
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>סוג</th><th>דרגת קושי</th><th>אימונים</th><th>הרשמות פעילות</th><th>ביטולים</th><th>תפוסה</th><th>תשלומים נוספים</th></tr></thead>
+        <tbody>
+        {% for row in types %}
+        <tr><td>{{ row.type_name }}</td><td>{{ row.difficulty_level }}</td><td>{{ row.workouts }}</td><td>{{ row.participants }}</td>
+            <td>{{ row.cancelled }}</td><td>{{ percent(row.occupancy_rate) }} {{ bar(row.occupancy_rate, 100) }}</td><td>{{ money(row.extra_revenue) }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+
+<section class="panel" id="trainers">
+    <h2>6. פעילות מאמנים</h2>
+    <p class="hint">רק אימונים שכבר התקיימו בתקופה, לפי הרשמות פעילות.</p>
+    {% if trainer_activity %}
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>מאמן</th><th>אימונים רגילים</th><th>אימונים מיוחדים</th><th>סך האימונים</th><th>הרשמות פעילות</th><th>משתתפים בממוצע</th></tr></thead>
+        <tbody>
+        {% for row in trainer_activity %}
+        <tr><td>{{ row.full_name }}{% if row.is_removed %} <span class="hint">(הוסר)</span>{% endif %}</td>
+            <td>{{ row.regular_workouts }}</td><td>{{ row.special_workouts }}</td>
+            <td>{{ row.regular_workouts + row.special_workouts }}</td><td>{{ row.participants }}</td>
+            <td>{{ '{:.1f}'.format(row.avg_participants|float) }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}<p>לא התקיימו אימונים בתקופה הזו.</p>{% endif %}
+</section>
+{% endblock %}

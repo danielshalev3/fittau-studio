@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% block title %}האזור האישי{% endblock %}
+
+{% block content %}
+<h1>שלום, {{ trainee.f_name }}</h1>
+
+<div class="area">
+<section class="area-side" id="status" aria-label="המנוי שלי">
+    <div class="member-card {% if not membership.is_valid %}off{% endif %}">
+        <img class="card-logo" src="{{ url_for('static', filename='img/wordmark-light.svg') }}" alt="" width="120" height="30">
+        {% if membership.is_valid %}
+        <p class="card-status">מנוי {{ membership.plan_name }} בתוקף</p>
+        <p>עד {{ membership.end_date }}, כולל</p>
+        {% elif membership.covers_today %}
+        <p class="card-status">המנוי לא בתוקף</p>
+        <p>שילמת על מנוי {{ membership.plan_name }} עד {{ membership.end_date }}, אבל חסרה חתימה על הצהרת הבריאות.</p>
+        {% else %}
+        <p class="card-status">אין לך מנוי בתוקף</p>
+        <p>אחרי רכישת מנוי אפשר לראות את לוח האימונים ולהירשם.</p>
+        {% endif %}
+        <img class="card-lotus" src="{{ url_for('static', filename='img/lotus-green.svg') }}" alt="" width="200" height="130">
+    </div>
+    {% if membership.is_valid %}
+    <a class="button wide" href="{{ url_for('schedule') }}">ללוח האימונים ולהרשמה</a>
+    {% elif not membership.covers_today %}
+    <a class="button wide" href="#purchase">לרכישת מנוי</a>
+    {% endif %}
+
+    {% if not trainee.health_declaration %}
+    <form class="form panel" method="post" action="{{ url_for('sign_health_declaration') }}">
+        <h2>הצהרת בריאות</h2>
+        <label class="checkbox">
+            <input type="checkbox" name="health_declaration" value="1" required>
+            אני מצהיר/ה שמצבי הבריאותי מאפשר לי להשתתף באימונים.</label>
+        <button type="submit">חתימה על ההצהרה</button>
+    </form>
+    {% endif %}
+</section>
+
+<section class="board" id="workouts">
+    <h2>האימונים הקרובים שלי</h2>
+    {% if upcoming %}
+    <ul class="rows">
+        {% for reg in upcoming %}
+        <li class="row">
+            <p class="time"><b>יום {{ reg.day_name }}, {{ reg.date_text[:5] }}</b> <span dir="ltr">{{ reg.start_time }}–{{ reg.end_time }}</span></p>
+            <img src="{{ illustration(reg.type_name) }}" alt="" width="68" height="64" loading="lazy">
+            <div class="what">
+                <h3>{{ reg.type_name or 'אימון רגיל' }}</h3>
+                <p>עם {{ reg.trainer_name }}</p>
+                {% if reg.amount_paid %}<p class="special-line">שולם {{ '{:g}'.format(reg.amount_paid|float) }} ₪</p>{% endif %}
+            </div>
+            <form class="action" method="post" action="{{ url_for('cancel_registration') }}"
+                  onsubmit="return confirm('לבטל את ההרשמה? אי אפשר להירשם שוב לאותו אימון{% if reg.amount_paid %}, והתשלום לא יוחזר{% endif %}.');">
+                <input type="hidden" name="slot_id" value="{{ reg.slot_id }}">
+                <input type="hidden" name="workout_date" value="{{ reg.workout_date }}">
+                <button type="submit" class="danger">ביטול הרשמה</button>
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
+    <p class="hint">אפשר לבטל עד תחילת האימון. אחרי ביטול אי אפשר להירשם שוב לאותו אימון, ותשלום נוסף לא מוחזר.</p>
+    {% else %}
+    <div class="empty">
+        <img src="{{ url_for('static', filename='img/mat.svg') }}" alt="" width="230" height="168">
+        <p>המזרן מחכה. עוד אין לך הרשמות לאימונים קרובים.</p>
+        {% if membership.is_valid %}<a class="button outline" href="{{ url_for('schedule') }}">לבחירת אימון</a>{% endif %}
+    </div>
+    {% endif %}
+</section>
+</div>
+
+<section id="purchase">
+    <h2>{% if membership.covers_today %}חידוש מנוי{% else %}רכישת מנוי{% endif %}</h2>
+    <p>מנוי שיירכש היום יתחיל ב־{{ next_start }}.
+        {% if membership.covers_today %}זה היום שאחרי סיום התקופה האחרונה שרכשת.{% endif %}</p>
+    <div class="plans">
+        {% for plan in plans %}
+        <form class="plan" method="post" action="{{ url_for('purchase_membership') }}"
+              onsubmit="return confirm('לרכוש מנוי {{ plan.plan_name }} במחיר {{ '{:g}'.format(plan.price|float) }} ₪?');">
+            <img src="{{ url_for('static', filename='img/' ~ ('pose-dancer.svg' if plan.duration_months == 1 else 'pose-lunge.svg')) }}" alt="" width="170" height="160" loading="lazy">
+            <div>
+                <h3>מנוי {{ plan.plan_name }}</h3>
+                <p class="price">{{ '{:g}'.format(plan.price|float) }} ₪</p>
+                <p>{% if plan.duration_months == 1 %}לחודש אחד{% else %}ל־{{ plan.duration_months }} חודשים{% endif %}</p>
+            </div>
+            <input type="hidden" name="plan_name" value="{{ plan.plan_name }}">
+            <button type="submit">רכישת מנוי</button>
+        </form>
+        {% endfor %}
+    </div>
+</section>
+
+<section id="history">
+    <h2>היסטוריה</h2>
+    <details class="panel">
+        <summary>רכישות מנוי ({{ purchases|length }})</summary>
+        {% if purchases %}
+        <div class="table-wrap">
+        <table>
+            <thead><tr><th>תאריך רכישה</th><th>מנוי</th><th>תחילה</th><th>סיום</th><th>שולם</th></tr></thead>
+            <tbody>
+            {% for p in purchases %}
+            <tr><td>{{ p.purchase_date }}</td><td>{{ p.plan_name }}</td><td>{{ p.start_date }}</td><td>{{ p.end_date }}</td>
+                <td>{{ '{:g}'.format(p.amount_paid|float) }} ₪</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% else %}<p>עוד לא רכשת מנוי.</p>{% endif %}
+    </details>
+    <details class="panel">
+        <summary>אימונים קודמים וביטולים ({{ history|length }})</summary>
+        {% if history %}
+        <div class="table-wrap">
+        <table>
+            <thead><tr><th>תאריך</th><th>שעה</th><th>אימון</th><th>מאמן</th><th>תשלום נוסף</th><th>סטטוס</th></tr></thead>
+            <tbody>
+            {% for reg in history %}
+            <tr>
+                <td>יום {{ reg.day_name }}, {{ reg.date_text }}</td>
+                <td><span dir="ltr">{{ reg.start_time }}–{{ reg.end_time }}</span></td>
+                <td>{{ reg.type_name or 'אימון רגיל' }}</td>
+                <td>{{ reg.trainer_name }}</td>
+                <td>{% if reg.amount_paid %}{{ '{:g}'.format(reg.amount_paid|float) }} ₪{% else %}ללא{% endif %}</td>
+                <td>{% if reg.is_cancelled %}<span class="badge bad">בוטל</span>{% else %}<span class="badge">התקיים</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% else %}<p>אין עדיין אימונים קודמים.</p>{% endif %}
+    </details>
+</section>
+{% endblock %}

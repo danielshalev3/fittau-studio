@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}התחברות{% endblock %}
+
+{% block content %}
+<div class="split">
+<img class="split-art" src="{{ url_for('static', filename='img/panel-login.svg') }}" alt="" width="560" height="760">
+<div class="split-form">
+<h1>התחברות</h1>
+
+{% if pending %}
+<section class="message info" role="alert">
+    <h2>החשבון ממתין לאישור</h2>
+    <p>ההרשמה שלך התקבלה ומנהל הסטודיו עדיין לא אישר אותה. אחרי האישור אפשר יהיה להתחבר ולרכוש מנוי.</p>
+</section>
+{% endif %}
+
+<form class="form" method="post" action="{{ url_for('login') }}">
+    <label>דוא"ל
+        <input type="email" name="email" autocomplete="email" dir="ltr" value="{{ email }}" required></label>
+    <label>סיסמה
+        <input type="password" name="password" autocomplete="current-password" dir="ltr" required></label>
+    <button type="submit">התחברות</button>
+</form>
+
+<p>עוד אין לך חשבון? <a href="{{ url_for('register') }}">להרשמה</a></p>
+</div>
+</div>
+{% endblock %}

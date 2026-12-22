@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}הרשמה{% endblock %}
+
+{% block content %}
+<div class="split">
+<img class="split-art" src="{{ url_for('static', filename='img/panel-register.svg') }}" alt="" width="560" height="980">
+<div class="split-form">
+<h1>הרשמה לסטודיו</h1>
+<p>אחרי ההרשמה, מנהל הסטודיו צריך לאשר את החשבון. לאחר האישור אפשר להתחבר ולרכוש מנוי.</p>
+
+<form class="form columns" method="post" action="{{ url_for('register') }}">
+    <fieldset>
+        <legend>פרטים אישיים</legend>
+        <label>שם פרטי
+            <input type="text" name="f_name" maxlength="45" autocomplete="given-name" value="{{ form.f_name }}" required></label>
+        <label>שם משפחה
+            <input type="text" name="l_name" maxlength="45" autocomplete="family-name" value="{{ form.l_name }}" required></label>
+        <label>תעודת זהות
+            <input type="text" name="trainee_id" inputmode="numeric" pattern="[0-9]{9}" maxlength="9"
+                   title="9 ספרות, כולל ספרת ביקורת" dir="ltr" value="{{ form.trainee_id }}" required></label>
+        <label>טלפון
+            <input type="tel" name="phone" pattern="0[0-9]{1,2}-?[0-9]{7}" maxlength="15"
+                   title="לדוגמה 050-1234567" autocomplete="tel" dir="ltr" value="{{ form.phone }}" required></label>
+        <label>תאריך לידה
+            <input type="date" name="birth_date" max="{{ today }}" value="{{ form.birth_date }}" required></label>
+    </fieldset>
+
+    <fieldset>
+        <legend>כתובת מגורים</legend>
+        <label>עיר
+            <input type="text" name="city" maxlength="45" value="{{ form.city }}" required></label>
+        <label>רחוב
+            <input type="text" name="street" maxlength="45" value="{{ form.street }}" required></label>
+        <label>מספר בית
+            <input type="text" name="house_number" maxlength="10" value="{{ form.house_number }}" required></label>
+    </fieldset>
+
+    <fieldset>
+        <legend>פרטי התחברות</legend>
+        <label>דוא"ל
+            <input type="email" name="email" maxlength="100" autocomplete="email" dir="ltr" value="{{ form.email }}" required></label>
+        <label>סיסמה (לפחות 6 תווים)
+            <input type="password" name="password" minlength="6" autocomplete="new-password" dir="ltr" required></label>
+        <label>אימות סיסמה
+            <input type="password" name="password_confirm" minlength="6" autocomplete="new-password" dir="ltr" required></label>
+    </fieldset>
+
+    <fieldset>
+        <legend>הצהרת בריאות</legend>
+        <label class="checkbox">
+            <input type="checkbox" name="health_declaration" value="1" {% if form.health_declaration %}checked{% endif %}>
+            אני מצהיר/ה שמצבי הבריאותי מאפשר לי להשתתף באימונים.</label>
+        <p class="hint">אפשר לחתום גם מאוחר יותר, באזור האישי. בלי חתימה המנוי לא ייכנס לתוקף.</p>
+    </fieldset>
+
+    <button type="submit">הרשמה</button>
+</form>
+
+<p>כבר יש לך חשבון? <a href="{{ url_for('login') }}">להתחברות</a></p>
+</div>
+</div>
+{% endblock %}

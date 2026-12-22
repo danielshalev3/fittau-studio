@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% block title %}לוח אימונים{% endblock %}
+
+{% macro dots(used, limit) %}<span class="dots" aria-hidden="true">{% for i in range(limit) %}<i {% if i < used %}class="on"{% endif %}></i>{% endfor %}</span>{% endmacro %}
+
+{% block content %}
+{% if not membership_valid %}
+<section class="empty">
+    <img src="{{ url_for('static', filename='img/mat.svg') }}" alt="" width="260" height="190">
+    <h1>לוח האימונים</h1>
+    <p>לוח האימונים פתוח למנויים בתוקף בלבד. כדי לראות אותו צריך מנוי ששולם והצהרת בריאות חתומה.</p>
+    <a class="button" href="{{ url_for('my_area') }}">לאזור האישי</a>
+</section>
+{% else %}
+
+<h1>לוח אימונים</h1>
+
+{% if confirm %}
+<section class="confirm" role="alertdialog" aria-labelledby="confirm-title">
+    <img src="{{ illustration(confirm.type_name) }}" alt="" width="190" height="180">
+    <div>
+        <h2 id="confirm-title">ההרשמה לאימון הזה בתשלום</h2>
+        <p>בחודש שבו האימון מתקיים כבר יש לך 2 הרשמות ללא תשלום לאימונים מיוחדים, ולכן ההרשמה הזו בתשלום נוסף.</p>
+        <p><strong>{{ confirm.type_name }}</strong>, יום {{ confirm.day_name }}, {{ confirm.date_text }},
+            <span dir="ltr">{{ confirm.start_time }}–{{ confirm.end_time }}</span>, עם {{ confirm.trainer_name }}</p>
+        <p class="price">{{ '{:g}'.format(confirm.price|float) }} ₪</p>
+        <p class="hint">התשלום לא מוחזר אם ההרשמה מתבטלת.</p>
+        <form class="actions" method="post" action="{{ url_for('register_workout') }}">
+            <input type="hidden" name="slot_id" value="{{ confirm.slot_id }}">
+            <input type="hidden" name="workout_date" value="{{ confirm.workout_date }}">
+            <input type="hidden" name="approved_price" value="{{ confirm.price }}">
+            <button type="submit">אישור תשלום והרשמה</button>
+            <a class="button outline" href="{{ url_for('schedule') }}">חזרה בלי להירשם</a>
+        </form>
+    </div>
+</section>
+{% endif %}
+
+<section class="quotas" aria-label="המכסות שלי">
+    <div>
+        <h2>אימונים רגילים</h2>
+        <ul>
+            {% for week in weekly_quota %}
+            <li>{{ dots(week.used, 3) }} {{ week.used }} מתוך 3 בשבוע {{ week.week_text }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    <div>
+        <h2>אימונים מיוחדים ללא תשלום</h2>
+        <ul>
+            {% for month in monthly_quota %}
+            <li>{{ dots(month.used, 2) }} {{ month.used }} מתוך 2 ב{{ month.month_text }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>
+
+{% if has_workouts %}
+<section class="board" data-board="schedule">
+    <div class="board-head">
+        <h2>14 הימים הקרובים</h2>
+        <div class="chips" data-filter hidden>
+            <button type="button" data-kind="" aria-pressed="true">הכול</button>
+            <button type="button" data-kind="Regular" aria-pressed="false">רגילים</button>
+            <button type="button" data-kind="Special" aria-pressed="false">מיוחדים</button>
+        </div>
+    </div>
+
+    <div class="day-strip">
+        <button type="button" class="strip-arrow" data-scroll="-1" aria-label="ימים קודמים" hidden>›</button>
+        <nav class="days" aria-label="בחירת יום">
+            {% for day in days %}
+            <a href="#day-{{ day.iso }}" data-day="{{ day.iso }}" {% if not day.workouts %}class="off"{% endif %}
+               aria-label="יום {{ day.day_name }}, {{ day.date_text }}">
+                <span>{% if loop.first %}היום{% else %}{{ day.day_name }}{% endif %}</span>
+                <b>{{ day.number }}</b>
+            </a>
+            {% endfor %}
+        </nav>
+        <button type="button" class="strip-arrow" data-scroll="1" aria-label="ימים הבאים" hidden>‹</button>
+    </div>
+
+    {% for day in days %}
+    <section class="day" id="day-{{ day.iso }}" data-panel="{{ day.iso }}">
+        <h3>יום {{ day.day_name }}, {{ day.number }} ב{{ day.month_name }}</h3>
+        <ul class="rows">
+            {% for w in day.workouts %}
+            <li class="row" data-kind="{{ w.kind }}">
+                <p class="time"><b dir="ltr">{{ w.start_time }}–{{ w.end_time }}</b> 60 דקות</p>
+                <img src="{{ illustration(w.type_name) }}" alt="" width="68" height="64" loading="lazy">
+                <div class="what">
+                    <h4>{{ w.type_name or 'אימון רגיל' }}</h4>
+                    <p>עם {{ w.trainer_name }}</p>
+                    {% if w.kind == 'Special' %}
+                    <p class="special-line">אימון מיוחד, דרגת קושי {{ w.difficulty_level }} מתוך 5 {{ dots(w.difficulty_level, 5) }}</p>
+                    {% endif %}
+                </div>
+                <p class="places {% if w.free_places <= 3 %}few{% endif %}">
+                    {% if w.free_places == 0 %}אין מקומות פנויים
+                    {% elif w.free_places == 1 %}נשאר מקום אחד
+                    {% elif w.free_places <= 3 %}נשארו {{ w.free_places }} מקומות
+                    {% else %}{{ w.free_places }} מקומות פנויים{% endif %}</p>
+                <div class="action">
+                    {% if w.status == 'open' %}
+                    <form method="post" action="{{ url_for('register_workout') }}">
+                        <input type="hidden" name="slot_id" value="{{ w.slot_id }}">
+                        <input type="hidden" name="workout_date" value="{{ w.workout_date }}">
+                        <button type="submit">{% if w.price %}הרשמה, {{ '{:g}'.format(w.price|float) }} ₪{% else %}הרשמה{% endif %}</button>
+                    </form>
+                    {% elif w.status == 'registered' %}
+                    <span class="badge good">נרשמת</span> <a href="{{ url_for('my_area') }}#workouts">לביטול</a>
+                    {% elif w.status == 'cancelled' %}
+                    <span class="hint">ביטלת, ואי אפשר להירשם שוב</span>
+                    {% elif w.status == 'full' %}
+                    <span class="badge bad">האימון מלא</span>
+                    {% elif w.status == 'weekly_limit' %}
+                    <span class="hint">כבר יש לך 3 אימונים רגילים בשבוע הזה</span>
+                    {% elif w.status == 'membership_ends' %}
+                    <span class="hint">המנוי מסתיים לפני האימון. <a href="{{ url_for('my_area') }}#purchase">לחידוש</a></span>
+                    {% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        <p class="no-rows" {% if day.workouts %}hidden{% endif %}>אין אימונים להצגה ביום הזה.</p>
+    </section>
+    {% endfor %}
+</section>
+{% else %}
+<section class="empty">
+    <img src="{{ url_for('static', filename='img/mat.svg') }}" alt="" width="260" height="190">
+    <p>עוד לא נקבעו אימונים ל־14 הימים הקרובים.</p>
+</section>
+{% endif %}
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='board.js') }}"></script>{% endblock %}

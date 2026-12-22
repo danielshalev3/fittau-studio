@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% block title %}אימונים מיוחדים ומחירים{% endblock %}
+
+{% block content %}
+<h1>אימונים מיוחדים ומחירים</h1>
+<p class="hint">שינוי מחיר חל על רכישות והרשמות חדשות בלבד. תשלומים שכבר בוצעו לא משתנים.</p>
+
+<section>
+    <h2>מחירי המנויים</h2>
+    <div class="plans">
+        {% for plan in plans %}
+        <form class="plan" method="post" action="{{ url_for('update_plan_price') }}">
+            <img src="{{ url_for('static', filename='img/' ~ ('pose-dancer.svg' if plan.duration_months == 1 else 'pose-lunge.svg')) }}" alt="" width="170" height="160">
+            <div>
+                <h3>מנוי {{ plan.plan_name }}</h3>
+                <p>{% if plan.duration_months == 1 %}חודש אחד{% else %}{{ plan.duration_months }} חודשים{% endif %}</p>
+            </div>
+            <input type="hidden" name="plan_name" value="{{ plan.plan_name }}">
+            <div class="plan-edit">
+                <label>מחיר (₪)
+                    <input type="number" name="price" min="1" max="999999" step="0.01" value="{{ plan.price }}" required></label>
+                <button type="submit">עדכון</button>
+            </div>
+        </form>
+        {% endfor %}
+    </div>
+</section>
+
+<section>
+    <h2>סוגי האימונים המיוחדים</h2>
+    <div class="cards">
+        {% for type in special_types %}
+        <form class="card type-card" method="post" action="{{ url_for('update_special_type') }}">
+            <img src="{{ illustration(type.type_name) }}" alt="" width="120" height="113" loading="lazy">
+            <input type="hidden" name="old_type_name" value="{{ type.type_name }}">
+            <label>שם האימון
+                <input type="text" name="type_name" maxlength="45" value="{{ type.type_name }}" required></label>
+            <label>דרגת קושי (1 עד 5)
+                <input type="number" name="difficulty_level" min="1" max="5" value="{{ type.difficulty_level }}" required></label>
+            <label>מספר משתתפים מירבי (1 עד 20)
+                <input type="number" name="max_participants" min="1" max="20" value="{{ type.max_participants }}" required></label>
+            <label>מחיר להרשמה בתשלום (₪)
+                <input type="number" name="price" min="1" max="999999" step="0.01" value="{{ type.price }}" required></label>
+            <p class="hint">
+                {% if type.certified_trainers %}מאמנים מוסמכים: {{ type.certified_trainers }}
+                {% else %}אין מאמן מוסמך, ולכן אי אפשר לקבוע אימון מהסוג הזה.{% endif %}</p>
+            <button type="submit">שמירה</button>
+        </form>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="panel">
+    <h2>יצירת סוג אימון חדש</h2>
+    <form class="form columns" method="post" action="{{ url_for('add_special_type') }}">
+        <label>שם האימון
+            <input type="text" name="type_name" maxlength="45" value="{{ form.type_name }}" required></label>
+        <label>דרגת קושי (1 עד 5)
+            <input type="number" name="difficulty_level" min="1" max="5" value="{{ form.difficulty_level }}" required></label>
+        <label>מספר משתתפים מירבי (1 עד 20)
+            <input type="number" name="max_participants" min="1" max="20" value="{{ form.max_participants }}" required></label>
+        <label>מחיר להרשמה בתשלום (₪)
+            <input type="number" name="price" min="1" max="999999" step="0.01" value="{{ form.price }}" required></label>
+        <button type="submit">יצירת סוג אימון</button>
+    </form>
+    <p class="hint">אחרי היצירה, מסמיכים מאמן בעמוד <a href="{{ url_for('trainers') }}">המאמנים</a>.</p>
+</section>
+{% endblock %}

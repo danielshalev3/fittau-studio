@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% block title %}לוח אימונים{% endblock %}
+
+{# The trainer list of one slot. only_type limits a special workout to its current type. #}
+{% macro assignment_select(slot, only_type=None) %}
+<select name="assignment" aria-label="שיבוץ" required>
+    <option value="">{% if slot.kind == 'Special' %}סוג אימון ומאמן{% else %}בחירת מאמן{% endif %}</option>
+    {% if slot.kind == 'Regular' %}
+        {% for t in trainers %}
+        <option value="{{ t.trainer_id }}" {% if slot.workout and slot.workout.trainer_id == t.trainer_id %}selected{% endif %}>{{ t.full_name }}</option>
+        {% endfor %}
+    {% else %}
+        {% for type in certified if not only_type or type.type_name == only_type %}
+        <optgroup label="{{ type.type_name }}">
+            {% for t in type.trainers %}
+            <option value="{{ t.trainer_id }}|{{ type.type_name }}"
+                {% if slot.workout and slot.workout.trainer_id == t.trainer_id and slot.workout.type_name == type.type_name %}selected{% endif %}>{{ t.full_name }} – {{ type.type_name }}</option>
+            {% endfor %}
+        </optgroup>
+        {% endfor %}
+    {% endif %}
+</select>
+{% endmacro %}
+
+{% block content %}
+<h1>לוח אימונים</h1>
+
+<div class="week-nav">
+    <a class="button outline" href="{{ url_for('workouts', week=prev_week) }}">השבוע הקודם</a>
+    <h2>{{ week_text }}</h2>
+    <a class="button outline" href="{{ url_for('workouts', week=next_week) }}">השבוע הבא</a>
+</div>
+<form class="filters" method="get" action="{{ url_for('workouts') }}">
+    <label>מעבר לתאריך <input type="date" name="week" value="{{ week_start }}" required></label>
+    <button type="submit" class="outline">מעבר</button>
+</form>
+
+<section class="board" data-board="workouts" data-initial="{{ request.args.get('week', '') }}" data-today="{{ today }}">
+    <div class="day-strip">
+        <nav class="days week" aria-label="בחירת יום">
+            {% for day in days %}
+            <a href="#day-{{ day.iso }}" data-day="{{ day.iso }}" aria-label="יום {{ day.day_name }}, {{ day.date_text }}">
+                <span>{% if day.iso == today %}היום{% else %}{{ day.day_name }}{% endif %}</span>
+                <b>{{ day.number }}</b>
+                <small>{{ day.slots|selectattr('workout')|list|length }} מתוך {{ day.slots|length }}</small>
+            </a>
+            {% endfor %}
+        </nav>
+    </div>
+
+    {% for day in days %}
+    <section class="day" id="day-{{ day.iso }}" data-panel="{{ day.iso }}">
+        <h3>יום {{ day.day_name }}, {{ day.number }} ב{{ day.month_name }}</h3>
+        <ul class="rows">
+        {% for slot in day.slots %}
+        {% set w = slot.workout %}
+        <li class="row manage {% if not w %}open-slot{% endif %}" data-kind="{{ slot.kind }}">
+            <p class="time"><b dir="ltr">{{ slot.start_time }}–{{ slot.end_time }}</b></p>
+            {% if w %}
+            <img src="{{ illustration(w.type_name) }}" alt="" width="68" height="64" loading="lazy">
+            <div class="what">
+                <h4>{{ w.type_name or 'אימון רגיל' }}</h4>
+                <p>עם {{ w.trainer_name }}</p>
+                {% if w.type_name %}<p class="special-line">אימון מיוחד, דרגת קושי {{ w.difficulty_level }} מתוך 5</p>{% endif %}
+                <p class="hint">שובץ על ידי {{ w.manager_name }}</p>
+            </div>
+            <p class="places">{{ w.registered }} רשומים מתוך {{ w.capacity }}<br>{{ [w.capacity - w.registered, 0]|max }} מקומות פנויים</p>
+            {% else %}
+            <span class="slot-hole" aria-hidden="true"></span>
+            <div class="what">
+                <h4>{% if slot.kind == 'Special' %}מועד לאימון מיוחד{% else %}מועד לאימון רגיל{% endif %}</h4>
+                <p>לא נקבע אימון</p>
+            </div>
+            {% endif %}
+            <div class="action">
+                {% if slot.is_future %}
+                <form class="inline" method="post" action="{{ url_for('update_workout' if w else 'add_workout') }}">
+                    <input type="hidden" name="slot_id" value="{{ slot.slot_id }}">
+                    <input type="hidden" name="workout_date" value="{{ slot.workout_date }}">
+                    {{ assignment_select(slot, w.type_name if w and w.registered else None) }}
+                    <button type="submit" {% if w %}class="outline"{% endif %}>{% if w %}עדכון{% else %}קביעת אימון{% endif %}</button>
+                </form>
+                {% else %}
+                <span class="hint">המועד עבר</span>
+                {% endif %}
+            </div>
+        </li>
+        {% endfor %}
+        </ul>
+        <p class="no-rows" hidden>אין מועדים ביום הזה.</p>
+    </section>
+    {% endfor %}
+</section>
+<p class="hint">המועדים הקבועים לא ניתנים לשינוי. החלפת מאמן לא מבטלת הרשמות. את סוג האימון המיוחד אפשר לשנות רק כשאין הרשמות פעילות.</p>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='board.js') }}"></script>{% endblock %}

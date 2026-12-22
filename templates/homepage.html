@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}סטודיו ליוגה{% endblock %}
+{% block body_class %}on-dark{% endblock %}
+
+{% macro main_button(text='הרשמה לסטודיו') %}
+{% if session.user_type == 'trainee' %}<a class="button" href="{{ url_for('my_area') }}">לאזור האישי</a>
+{% elif session.user_type == 'manager' %}<a class="button" href="{{ url_for('dashboard') }}">ללוח הבקרה</a>
+{% else %}<a class="button" href="{{ url_for('register') }}">{{ text }}</a>{% endif %}
+{% endmacro %}
+
+{% block hero %}
+<section class="hero" aria-labelledby="hero-title">
+    <div class="hero-scene">
+        <img class="hero-hills" src="{{ url_for('static', filename='img/hero-hills.svg') }}" alt="">
+        <h1 id="hero-title"><img class="hero-figure" src="{{ url_for('static', filename='img/hero-figure.svg') }}"
+            alt="FITTAU" width="1000" height="646"></h1>
+    </div>
+    <div class="hero-text">
+        <p class="display">לנשום, לזוז, לחזור לעצמך</p>
+        <p>סטודיו ליוגה עם אימונים של 60 דקות, בקבוצות של עד 20 משתתפים, בכל ימות השבוע.</p>
+        <p class="actions">
+            {{ main_button() }}
+            {% if not session.user_type %}<a class="button outline" href="{{ url_for('login') }}">יש לי כבר חשבון</a>{% endif %}
+        </p>
+    </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<section class="about">
+    <img src="{{ url_for('static', filename='img/hamsa.svg') }}" alt="" width="230" height="290">
+    <div>
+        <h2 class="pair"><b>להכיר</b> את הסטודיו</h2>
+        <p>יש ימים שבהם הגוף מבקש להזיע, ויש ימים שבהם הוא מבקש לשכב על המזרן ולהקשיב לנשימה. ב־FITTAU יש מקום לשניהם.</p>
+        <p>המנוי כולל עד 3 אימונים רגילים בשבוע ו־2 אימונים מיוחדים בחודש, ללא תשלום נוסף.</p>
+    </div>
+</section>
+
+<section id="classes">
+    <h2 class="pair"><b>להכיר</b> את האימונים</h2>
+    <ul class="tiles">
+        <li class="tile">
+            <img src="{{ illustration(none, tile=true) }}" alt="" width="320" height="360" loading="lazy">
+            <h3>אימון רגיל</h3>
+            <p>עד 20 משתתפים</p>
+        </li>
+        {% for type in special_types %}
+        <li class="tile">
+            <img src="{{ illustration(type.type_name, tile=true) }}" alt="" width="320" height="360" loading="lazy">
+            <h3>{{ type.type_name }}</h3>
+            <p>קושי {{ type.difficulty_level }} מתוך 5, עד {{ type.max_participants }} משתתפים</p>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+
+<section id="trainers">
+    <h2 class="pair"><b>להכיר</b> את המאמנים</h2>
+    <ul class="people">
+        {% for trainer in trainers %}
+        <li>
+            <h3>{{ trainer.full_name }}</h3>
+            <p>{{ trainer.certifications or 'אימונים רגילים' }}</p>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
+
+<section id="prices">
+    <h2 class="pair"><b>לבחור</b> מנוי</h2>
+    <div class="plans">
+        {% for plan in plans %}
+        <article class="plan">
+            <img src="{{ url_for('static', filename='img/' ~ ('pose-dancer.svg' if plan.duration_months == 1 else 'pose-lunge.svg')) }}" alt="" width="170" height="160" loading="lazy">
+            <div>
+                <h3>מנוי {{ plan.plan_name }}</h3>
+                <p class="price">{{ '{:g}'.format(plan.price|float) }} ₪</p>
+                <p>{% if plan.duration_months == 1 %}לחודש אחד{% else %}ל־{{ plan.duration_months }} חודשים{% endif %}</p>
+            </div>
+            <a class="button outline" href="{{ url_for('my_area') ~ '#purchase' if session.user_type == 'trainee' else url_for('register') }}">להצטרפות</a>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+
+{% if not session.user_type %}
+<section class="join">
+    <div>
+        <h2>איך מצטרפים</h2>
+        <ol class="steps">
+            <li>ממלאים טופס הרשמה והצהרת בריאות</li>
+            <li>מנהל הסטודיו מאשר את ההרשמה</li>
+            <li>רוכשים מנוי ובוחרים אימון בלוח</li>
+        </ol>
+    </div>
+    {{ main_button('להרשמה') }}
+</section>
+{% endif %}
+{% endblock %}

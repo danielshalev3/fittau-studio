@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}לוח בקרה{% endblock %}
+
+{% block content %}
+<h1>לוח בקרה</h1>
+
+<section class="stats" aria-label="נתונים מרכזיים">
+    <div class="stat"><span class="number">{{ stats.active_members }}</span> מנויים פעילים</div>
+    <div class="stat"><span class="number">{{ stats.inactive_members }}</span> מנויים לא פעילים</div>
+    <div class="stat"><span class="number">{{ stats.pending_users }}</span> ממתינים לאישור</div>
+    <div class="stat"><span class="number">{{ stats.today_workouts }}</span> אימונים היום</div>
+    <div class="stat"><span class="number">{{ '{:,.0f}'.format(stats.month_revenue|float) }} ₪</span> הכנסות מתחילת החודש</div>
+</section>
+
+<section class="panel">
+    <h2>משתמשים שממתינים לאישור</h2>
+    {% if pending %}
+    <div class="table-wrap">
+    <table>
+        <thead><tr><th>שם</th><th>תעודת זהות</th><th>טלפון</th><th>דוא"ל</th><th>תאריך הרשמה</th><th>הצהרת בריאות</th><th>פעולה</th></tr></thead>
+        <tbody>
+        {% for user in pending %}
+        <tr>
+            <td><a href="{{ url_for('member_details', trainee_id=user.trainee_id) }}">{{ user.full_name }}</a></td>
+            <td>{{ user.trainee_id }}</td>
+            <td><span dir="ltr">{{ user.phone }}</span></td>
+            <td><span dir="ltr">{{ user.email }}</span></td>
+            <td>{{ user.registration_date }}</td>
+            <td>{% if user.health_declaration %}חתומה{% else %}לא חתומה{% endif %}</td>
+            <td>
+                <form method="post" action="{{ url_for('approve_trainee') }}">
+                    <input type="hidden" name="trainee_id" value="{{ user.trainee_id }}">
+                    <button type="submit">אישור</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p>כל ההרשמות טופלו. אין משתמשים שממתינים לאישור.</p>
+    {% endif %}
+</section>
+
+<section class="board">
+    <h2>האימונים של היום</h2>
+    {% if today %}
+    <ul class="rows">
+        {% for w in today %}
+        <li class="row">
+            <p class="time"><b dir="ltr">{{ w.start_time }}–{{ w.end_time }}</b></p>
+            <img src="{{ illustration(w.type_name) }}" alt="" width="68" height="64">
+            <div class="what">
+                <h3>{{ w.type_name or 'אימון רגיל' }}</h3>
+                <p>עם {{ w.trainer_name }}</p>
+            </div>
+            <p class="places">{{ w.registered }} רשומים מתוך {{ w.capacity }}</p>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>לא נקבעו אימונים להיום. <a href="{{ url_for('workouts') }}">לקביעת אימונים</a></p>
+    {% endif %}
+</section>
+{% endblock %}
