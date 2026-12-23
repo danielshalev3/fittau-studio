@@ -114,7 +114,7 @@ FOREIGN KEY (Slot_ID, Workout_Date) REFERENCES Workouts(Slot_ID, Workout_Date)
 SELECT Fixed_Slots.Week_Day, Fixed_Slots.Start_Time, Workout_Kind, 
 		COUNT(DISTINCT Workouts.Workout_Date) AS Total_Workouts,
 		COUNT(Registrations.Trainee_ID) / COUNT(DISTINCT Workouts.Workout_Date) AS Avg_participants
-FROM Fixed_Slots LEFT JOIN Workouts ON Fixed_Slots.Slot_ID = Workouts.Slot_ID 
+FROM Fixed_Slots JOIN Workouts ON Fixed_Slots.Slot_ID = Workouts.Slot_ID 
 				AND Workouts.Workout_Date < CURDATE()
 				LEFT JOIN Registrations ON Fixed_Slots.Slot_ID = Registrations.Slot_ID 
                 AND Workouts.Workout_Date = Registrations.Workout_Date
