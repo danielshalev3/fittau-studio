@@ -67,7 +67,7 @@
     </div>
 
     <div class="day-strip">
-        <button type="button" class="strip-arrow" data-scroll="-1" aria-label="השבוע הקודם" hidden>›</button>
+        <button type="button" class="strip-arrow" data-scroll="-1" aria-label="השבוע הקודם" hidden>‹</button>
         <nav class="days week" aria-label="בחירת יום">
             {% for day in strip %}
             {% if day.outside %}
@@ -81,7 +81,7 @@
             {% endif %}
             {% endfor %}
         </nav>
-        <button type="button" class="strip-arrow" data-scroll="1" aria-label="השבוע הבא" hidden>‹</button>
+        <button type="button" class="strip-arrow" data-scroll="1" aria-label="השבוע הבא" hidden>›</button>
     </div>
 
     {% for day in days %}
