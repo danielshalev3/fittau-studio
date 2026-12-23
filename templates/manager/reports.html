@@ -46,9 +46,9 @@
         <thead><tr><th>סטטוס</th><th>מספר משתמשים</th><th>חלק מהכלל</th></tr></thead>
         <tbody>
             <tr><td>מנויים פעילים</td><td>{{ users.active }}</td><td>{{ bar(users.active, users.total) }}</td></tr>
-            <tr><td>מנויים לא פעילים</td><td>{{ users.inactive }}</td><td>{{ bar(users.inactive, users.total) }}</td></tr>
-            <tr class="sub"><td>מתוכם: אין מנוי ששולם להיום</td><td>{{ users.no_membership }}</td><td></td></tr>
-            <tr class="sub"><td>מתוכם: יש מנוי, אבל ההצהרה לא חתומה</td><td>{{ users.not_signed }}</td><td></td></tr>
+            <tr><td>מנויים לא פעילים, מתוכם:</td><td>{{ users.inactive }}</td><td>{{ bar(users.inactive, users.total) }}</td></tr>
+            <tr class="sub"><td>ללא מנוי בתוקף (הסתיים או לא נרכש)</td><td>{{ users.no_membership }}</td><td></td></tr>
+            <tr class="sub"><td>מנוי שולם - ללא הצהרת בריאות</td><td>{{ users.not_signed }}</td><td></td></tr>
             <tr><td>ממתינים לאישור</td><td>{{ users.pending }}</td><td>{{ bar(users.pending, users.total) }}</td></tr>
         </tbody>
         <tfoot><tr><th>סך הכול</th><td>{{ users.total }}</td><td></td></tr></tfoot>
@@ -79,7 +79,7 @@
 
 <section class="panel" id="occupancy">
     <h2>3. תפוסה לפי מועד קבוע</h2>
-    <p class="hint">רק אימונים שכבר התקיימו בתקופה, לפי הרשמות פעילות. מהמועד המבוקש ביותר לפחות מבוקש.</p>
+    <p class="hint">רק אימונים שכבר התקיימו בתקופה, לפי הרשמות שלא בוטלו. מהמועד המבוקש ביותר לפחות מבוקש.</p>
     {% if occupancy_total.workouts %}
     <p>{{ occupancy_total.workouts }} אימונים, {{ occupancy_total.participants }} הרשמות מתוך {{ occupancy_total.capacity }} מקומות.</p>
     <div class="table-wrap">
@@ -152,7 +152,7 @@
     <p class="hint">רק אימונים שכבר התקיימו בתקופה.</p>
     <div class="table-wrap">
     <table>
-        <thead><tr><th>סוג</th><th>דרגת קושי</th><th>אימונים</th><th>הרשמות פעילות</th><th>ביטולים</th><th>תפוסה</th><th>תשלומים נוספים</th></tr></thead>
+        <thead><tr><th>סוג</th><th>דרגת קושי</th><th>אימונים</th><th>הרשמות שלא בוטלו</th><th>ביטולים</th><th>תפוסה</th><th>תשלומים נוספים</th></tr></thead>
         <tbody>
         {% for row in types %}
         <tr><td>{{ row.type_name }}</td><td>{{ row.difficulty_level }}</td><td>{{ row.workouts }}</td><td>{{ row.participants }}</td>
@@ -165,11 +165,11 @@
 
 <section class="panel" id="trainers">
     <h2>6. פעילות מאמנים</h2>
-    <p class="hint">רק אימונים שכבר התקיימו בתקופה, לפי הרשמות פעילות.</p>
+    <p class="hint">רק אימונים שכבר התקיימו בתקופה, לפי הרשמות שלא בוטלו.</p>
     {% if trainer_activity %}
     <div class="table-wrap">
     <table>
-        <thead><tr><th>מאמן</th><th>אימונים רגילים</th><th>אימונים מיוחדים</th><th>סך האימונים</th><th>הרשמות פעילות</th><th>משתתפים בממוצע</th></tr></thead>
+        <thead><tr><th>מאמן</th><th>אימונים רגילים</th><th>אימונים מיוחדים</th><th>סך האימונים</th><th>הרשמות שלא בוטלו</th><th>משתתפים בממוצע</th></tr></thead>
         <tbody>
         {% for row in trainer_activity %}
         <tr><td>{{ row.full_name }}{% if row.is_removed %} <span class="hint">(הוסר)</span>{% endif %}</td>

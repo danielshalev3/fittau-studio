@@ -67,17 +67,21 @@
     </div>
 
     <div class="day-strip">
-        <button type="button" class="strip-arrow" data-scroll="-1" aria-label="ימים קודמים" hidden>›</button>
-        <nav class="days" aria-label="בחירת יום">
-            {% for day in days %}
+        <button type="button" class="strip-arrow" data-scroll="-1" aria-label="השבוע הקודם" hidden>›</button>
+        <nav class="days week" aria-label="בחירת יום">
+            {% for day in strip %}
+            {% if day.outside %}
+            <div class="outside" aria-hidden="true"><span>{{ day.day_name }}</span> <b>{{ day.number }}</b></div>
+            {% else %}
             <a href="#day-{{ day.iso }}" data-day="{{ day.iso }}" {% if not day.workouts %}class="off"{% endif %}
                aria-label="יום {{ day.day_name }}, {{ day.date_text }}">
-                <span>{% if loop.first %}היום{% else %}{{ day.day_name }}{% endif %}</span>
+                <span>{% if day.iso == today %}היום{% else %}{{ day.day_name }}{% endif %}</span>
                 <b>{{ day.number }}</b>
             </a>
+            {% endif %}
             {% endfor %}
         </nav>
-        <button type="button" class="strip-arrow" data-scroll="1" aria-label="ימים הבאים" hidden>‹</button>
+        <button type="button" class="strip-arrow" data-scroll="1" aria-label="השבוע הבא" hidden>‹</button>
     </div>
 
     {% for day in days %}
@@ -92,7 +96,7 @@
                     <h4>{{ w.type_name or 'אימון רגיל' }}</h4>
                     <p>עם {{ w.trainer_name }}</p>
                     {% if w.kind == 'Special' %}
-                    <p class="special-line">אימון מיוחד, דרגת קושי {{ w.difficulty_level }} מתוך 5 {{ dots(w.difficulty_level, 5) }}</p>
+                    <p class="level-line">אימון מיוחד, דרגת קושי {{ w.difficulty_level }} מתוך 5 {{ dots(w.difficulty_level, 5) }}</p>
                     {% endif %}
                 </div>
                 <p class="places {% if w.free_places <= 3 %}few{% endif %}">

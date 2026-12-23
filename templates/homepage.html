@@ -17,7 +17,7 @@
     </div>
     <div class="hero-text">
         <p class="display">לנשום, לזוז, לחזור לעצמך</p>
-        <p>סטודיו ליוגה עם אימונים של 60 דקות, בקבוצות של עד 20 משתתפים, בכל ימות השבוע.</p>
+        <p>סטודיו ליוגה. שעה אחת ביום שהיא רק שלכם.</p>
         <p class="actions">
             {{ main_button() }}
             {% if not session.user_type %}<a class="button outline" href="{{ url_for('login') }}">יש לי כבר חשבון</a>{% endif %}
@@ -48,7 +48,7 @@
         <li class="tile">
             <img src="{{ illustration(type.type_name, tile=true) }}" alt="" width="320" height="360" loading="lazy">
             <h3>{{ type.type_name }}</h3>
-            <p>קושי {{ type.difficulty_level }} מתוך 5, עד {{ type.max_participants }} משתתפים</p>
+            <p>דרגת קושי {{ type.difficulty_level }} מתוך 5, עד {{ type.max_participants }} משתתפים</p>
         </li>
         {% endfor %}
     </ul>

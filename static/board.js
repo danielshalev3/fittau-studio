@@ -18,8 +18,10 @@ document.querySelectorAll("[data-board]").forEach(function (board) {
             const chosen = link.dataset.day === day;
             if (chosen) link.setAttribute("aria-current", "date"); else link.removeAttribute("aria-current");
             if (chosen && scroll) {
-                strip.scrollLeft += link.getBoundingClientRect().left - strip.getBoundingClientRect().left
-                    - (strip.clientWidth - link.offsetWidth) / 2;
+                // Every strip starts on Sunday, so the week of the chosen day starts at a multiple of 7.
+                const place = Array.from(strip.children).indexOf(link);
+                const sunday = strip.children[place - place % 7];
+                strip.scrollLeft += sunday.getBoundingClientRect().right - strip.getBoundingClientRect().right;
             }
         });
         panels.forEach(function (panel) {
@@ -57,11 +59,11 @@ document.querySelectorAll("[data-board]").forEach(function (board) {
         });
     }
 
-    // Arrows move the strip. In a right-to-left page the next days are on the left.
+    // Arrows move the strip by one week. In a right-to-left page the next days are on the left.
     board.querySelectorAll("[data-scroll]").forEach(function (arrow) {
         arrow.hidden = strip.scrollWidth <= strip.clientWidth + 4;
         arrow.addEventListener("click", function () {
-            strip.scrollBy({ left: -Number(arrow.dataset.scroll) * strip.clientWidth * 0.8, behavior: "smooth" });
+            strip.scrollBy({ left: -Number(arrow.dataset.scroll) * strip.clientWidth, behavior: "smooth" });
         });
     });
 

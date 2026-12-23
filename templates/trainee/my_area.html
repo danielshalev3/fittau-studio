@@ -48,7 +48,7 @@
             <div class="what">
                 <h3>{{ reg.type_name or 'אימון רגיל' }}</h3>
                 <p>עם {{ reg.trainer_name }}</p>
-                {% if reg.amount_paid %}<p class="special-line">שולם {{ '{:g}'.format(reg.amount_paid|float) }} ₪</p>{% endif %}
+                {% if reg.amount_paid %}<p class="paid-line">שולם {{ '{:g}'.format(reg.amount_paid|float) }} ₪</p>{% endif %}
             </div>
             <form class="action" method="post" action="{{ url_for('cancel_registration') }}"
                   onsubmit="return confirm('לבטל את ההרשמה? אי אפשר להירשם שוב לאותו אימון{% if reg.amount_paid %}, והתשלום לא יוחזר{% endif %}.');">

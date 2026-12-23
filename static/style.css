@@ -144,13 +144,16 @@ main > section.about { margin-top: 40px; }
 .chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--shell); }
 
 .day-strip { display: flex; align-items: center; gap: 8px; margin: 22px 0 26px; }
-.days { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: calc(100% / 7); overflow-x: auto; scrollbar-width: none; padding: 4px 0; }
+.days { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: calc(100% / 7); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; padding: 4px 0; }
 .days::-webkit-scrollbar { display: none; }
-.days a { display: grid; justify-items: center; gap: 8px; text-decoration: none; font-size: .95rem; }
+.days > :nth-child(7n + 1) { scroll-snap-align: start; }
+.days a, .days .outside { display: grid; justify-items: center; gap: 8px; text-decoration: none; font-size: .95rem; }
 .days b { display: grid; place-items: center; width: 56px; height: 56px; border: 1.5px solid var(--line); border-radius: 50%; font-size: 1.15rem; font-weight: 500; }
 .days a:hover b { border-color: var(--ink); }
 .days .off { color: var(--muted); }
 .days .off b { background: rgba(18, 53, 58, .07); border-color: transparent; }
+.days .outside { color: var(--muted); opacity: .55; }
+.days .outside b { border-color: transparent; }
 .days a[aria-current] span { font-weight: 600; }
 .days a[aria-current] b { background: var(--saffron); border-color: var(--saffron); color: var(--ink); font-weight: 700; }
 .days small { color: var(--muted); font-size: .82rem; }
@@ -165,6 +168,8 @@ main > section.about { margin-top: 40px; }
 .time b { display: block; text-align: right; color: var(--ink); font-size: 1.08rem; }
 .what p { color: var(--muted); font-size: .96rem; }
 .what .special-line { color: var(--pomegranate); }
+.what .level-line { color: var(--ink); }
+.what .paid-line { color: #237A45; font-weight: 500; }
 .places { font-size: .95rem; }
 .places.few { color: var(--pomegranate); font-weight: 500; }
 .action { justify-self: end; text-align: left; }
@@ -344,11 +349,8 @@ tbody tr:last-child td { border-bottom-color: transparent; }
     .confirm { grid-template-columns: 1fr; padding: 22px; }
     .stats { grid-template-columns: repeat(2, 1fr); }
     .strip-arrow { display: none; }
-    .days { grid-auto-columns: 19%; }
-    .days b { width: 50px; height: 50px; }
-    .days.week { grid-auto-columns: calc(100% / 7); }
-    .days.week a { font-size: .8rem; }
-    .days.week b { width: 42px; height: 42px; }
+    .days a, .days .outside { font-size: .8rem; }
+    .days b { width: 42px; height: 42px; }
     .days small { display: none; }
     .row, .row.manage, .row.open-slot, .area .row { grid-template-columns: 60px minmax(0, 1fr); }
     .row .time { grid-column: 1 / -1; display: flex; gap: 10px; align-items: baseline; }

@@ -600,8 +600,14 @@ def show_schedule(confirm=None):
     if not days[window[-1]]["workouts"]:
         del days[window[-1]]        # the window usually ends before the first workout of its last day
 
+    # The day strip shows full weeks, Sunday to Saturday. Days outside the window cannot be chosen.
+    first, last = week_start(today), week_start(max(days)) + timedelta(days=6)
+    strip = [days.get(day) or {**day_for_page(day), "outside": True}
+             for day in (first + timedelta(days=i) for i in range((last - first).days + 1))]
+
     return render_template(
-        "trainee/schedule.html", membership_valid=True, days=list(days.values()), confirm=confirm,
+        "trainee/schedule.html", membership_valid=True, days=list(days.values()), strip=strip,
+        today=today.isoformat(), confirm=confirm,
         has_workouts=bool(workouts_list),
         weekly_quota=[{"week_text": f"{first:%d/%m} עד {first + timedelta(days=6):%d/%m}", "used": used}
                       for first, used in weekly.items()],
