@@ -141,7 +141,6 @@ GROUP BY Age_Of_Trainees
 ORDER BY MAX(Trainees.Birth_Date) DESC;
 
 SELECT Trainers.Trainer_ID,
-		COUNT(DISTINCT Workouts.Slot_ID, Workouts.Workout_Date) AS Total_Workouts, 
         COUNT(DISTINCT CASE WHEN Type_Name IS NULL THEN Workouts.Slot_ID END, Workouts.Workout_Date) AS Regular_Workouts, 
         COUNT(DISTINCT CASE WHEN Type_Name IS NOT NULL THEN Workouts.Slot_ID END, Workouts.Workout_Date) AS Special_Workouts, 
         SUM(CASE WHEN Type_Name IS NULL AND Is_Cancelled = FALSE THEN 1 ELSE 0 END) AS Regular_Active_Reg, 
@@ -151,7 +150,7 @@ FROM Workouts LEFT JOIN Registrations ON Workouts.Slot_ID = Registrations.Slot_I
                 LEFT JOIN Trainers ON Trainers.Trainer_ID = Workouts.Trainer_ID
 WHERE Workouts.Workout_Date < CURDATE()
 GROUP BY Trainers.Trainer_ID
-ORDER BY Total_Workouts DESC;
+ORDER BY COUNT(DISTINCT Workouts.Slot_ID, Workouts.Workout_Date) DESC;
 
 
 SELECT r.Trainee_ID, YEAR(r.Workout_Date) AS Workout_Year, MONTH(r.Workout_Date) AS Workout_Month,
