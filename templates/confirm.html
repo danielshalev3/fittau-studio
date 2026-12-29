@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+
+{# Asks the user to approve an action. The form is sent again to the same address, with the same fields and the approval. #}
+{% block content %}
+<section class="confirm">
+    <img src="{{ url_for('static', filename='img/mat.svg') }}" alt="" width="190" height="139">
+    <div>
+        <h2>{{ title }}</h2>
+        <p>{{ text }}</p>
+        <form class="actions" method="post" action="{{ request.path }}">
+            {% for name, value in request.form.items() if name != 'approved' %}
+            <input type="hidden" name="{{ name }}" value="{{ value }}">
+            {% endfor %}
+            <input type="hidden" name="approved" value="{{ approved }}">
+            <button type="submit">{{ button }}</button>
+            <a class="button outline" href="{{ back }}">חזרה</a>
+        </form>
+    </div>
+</section>
+{% endblock %}

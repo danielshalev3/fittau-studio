@@ -50,8 +50,7 @@
                 <p>עם {{ reg.trainer_name }}</p>
                 {% if reg.amount_paid %}<p class="paid-line">שולם {{ '{:g}'.format(reg.amount_paid|float) }} ₪</p>{% endif %}
             </div>
-            <form class="action" method="post" action="{{ url_for('cancel_registration') }}"
-                  onsubmit="return confirm('לבטל את ההרשמה? אי אפשר להירשם שוב לאותו אימון{% if reg.amount_paid %}, והתשלום לא יוחזר{% endif %}.');">
+            <form class="action" method="post" action="{{ url_for('cancel_registration') }}">
                 <input type="hidden" name="slot_id" value="{{ reg.slot_id }}">
                 <input type="hidden" name="workout_date" value="{{ reg.workout_date }}">
                 <button type="submit" class="danger">ביטול הרשמה</button>
@@ -76,8 +75,7 @@
         {% if membership.covers_today %}זה היום שאחרי סיום התקופה האחרונה שרכשת.{% endif %}</p>
     <div class="plans">
         {% for plan in plans %}
-        <form class="plan" method="post" action="{{ url_for('purchase_membership') }}"
-              onsubmit="return confirm('לרכוש מנוי {{ plan.plan_name }} במחיר {{ '{:g}'.format(plan.price|float) }} ₪?');">
+        <form class="plan" method="post" action="{{ url_for('purchase_membership') }}">
             <img src="{{ url_for('static', filename='img/' ~ ('pose-dancer.svg' if plan.duration_months == 1 else 'pose-lunge.svg')) }}" alt="" width="170" height="160" loading="lazy">
             <div>
                 <h3>מנוי {{ plan.plan_name }}</h3>

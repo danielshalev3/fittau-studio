@@ -220,6 +220,11 @@ def login_required(user_type):
     return decorator
 
 
+def confirm_page(title, text, button, back, approved="1"):
+    """Ask the user before an important action. The action runs only when the form returns with the approval."""
+    return render_template("confirm.html", title=title, text=text, button=button, back=back, approved=approved)
+
+
 def user_home():
     """Go to the main page of the user who is logged in."""
     return redirect(url_for("dashboard" if session["user_type"] == "manager" else "my_area"))
@@ -236,8 +241,9 @@ def get_plans():
         ORDER BY Duration_Months""")
 
 
-def get_special_types():
-    """Return the special workout types, with the names of their active certified trainers."""
+def get_special_types(search=""):
+    """Return the special workout types whose name contains the search text (all of them by default),
+    with the names of their active certified trainers."""
     return db.query("""
         SELECT st.Type_Name AS type_name, st.Difficulty_Level AS difficulty_level,
                st.Max_Participants AS max_participants, st.Price AS price,
@@ -245,8 +251,9 @@ def get_special_types():
         FROM Special_Workout_Types st
         LEFT JOIN Certifications c ON c.Type_Name = st.Type_Name
         LEFT JOIN Trainers t ON t.Trainer_ID = c.Trainer_ID AND t.Removal_Date IS NULL
+        WHERE st.Type_Name LIKE %s
         GROUP BY st.Type_Name
-        ORDER BY st.Type_Name""")
+        ORDER BY st.Type_Name""", (f"%{search}%",))
 
 
 @app.route("/")
@@ -487,13 +494,17 @@ def sign_health_declaration():
 def purchase_membership():
     trainee_id = session["user_id"]
     try:
+        plan = db.query_one("SELECT Plan_Name, Price FROM Membership_Plans WHERE Plan_Name = %s",
+                            (request.form.get("plan_name", ""),))
+        if plan is None:
+            raise InputError("המסלול לא נמצא.")
+        # The trainee must approve the current price. If it has changed, ask again.
+        if request.form.get("approved") != str(plan["Price"]):
+            return confirm_page(f"לרכוש מנוי {plan['Plan_Name']}?", f"מחיר המנוי הוא {float(plan['Price']):g} ₪.",
+                                "אישור הרכישה", url_for("my_area", _anchor="purchase"), approved=plan["Price"])
         with db.transaction():
             # Lock the trainee, so two purchases at the same moment do not overlap.
             db.query("SELECT 1 FROM Trainees WHERE Trainee_ID = %s FOR UPDATE", (trainee_id,))
-            plan = db.query_one("SELECT Plan_Name, Price FROM Membership_Plans WHERE Plan_Name = %s",
-                                (request.form.get("plan_name", ""),))
-            if plan is None:
-                raise InputError("המסלול לא נמצא.")
             now = get_now()
             start = next_purchase_start(get_purchases(trainee_id), now.date())
             db.execute("""
@@ -558,7 +569,8 @@ def workout_for_page(w):
 
 
 def show_schedule(confirm=None):
-    """Show the workouts of the registration window. confirm = a workout that waits for payment approval."""
+    """Show one day of the registration window. The day and the kind of workouts come from the address.
+    confirm = a workout that waits for payment approval."""
     trainee_id, now = session["user_id"], get_now()
     today = now.date()
     purchases = get_purchases(trainee_id)
@@ -600,13 +612,26 @@ def show_schedule(confirm=None):
     if not days[window[-1]]["workouts"]:
         del days[window[-1]]        # the window usually ends before the first workout of its last day
 
-    # The day strip shows full weeks, Sunday to Saturday. Days outside the window cannot be chosen.
-    first, last = week_start(today), week_start(max(days)) + timedelta(days=6)
+    # The day that the user chose, or today.
+    chosen = parse_date(confirm["workout_date"] if confirm else request.args.get("day"))
+    if chosen not in days:
+        chosen = today
+    kind = request.args.get("kind", "")
+    if kind not in ("Regular", "Special"):
+        kind = ""       # show all the workouts
+    shown = [w for w in days[chosen]["workouts"] if kind in ("", w["kind"])]
+
+    # The day strip shows the week of the chosen day. Days outside the window cannot be chosen.
+    first, last_day = week_start(chosen), max(days)
     strip = [days.get(day) or {**day_for_page(day), "outside": True}
-             for day in (first + timedelta(days=i) for i in range((last - first).days + 1))]
+             for day in (first + timedelta(days=i) for i in range(7))]
+    # The arrows move one week, to the same day of the week if it is inside the window.
+    prev_day = max(chosen - timedelta(days=7), today).isoformat() if first > today else None
+    next_day = min(chosen + timedelta(days=7), last_day).isoformat() if first + timedelta(days=6) < last_day else None
 
     return render_template(
-        "trainee/schedule.html", membership_valid=True, days=list(days.values()), strip=strip,
+        "trainee/schedule.html", membership_valid=True, day=days[chosen], shown=shown, kind=kind,
+        strip=strip, prev_day=prev_day, next_day=next_day,
         today=today.isoformat(), confirm=confirm,
         has_workouts=bool(workouts_list),
         weekly_quota=[{"week_text": f"{first:%d/%m} עד {first + timedelta(days=6):%d/%m}", "used": used}
@@ -687,7 +712,7 @@ def register_workout():
         flash("ההרשמה לאימון נקלטה.", "success")
     except InputError as error:
         flash(str(error), "error")
-    return redirect(url_for("schedule"))
+    return redirect(url_for("schedule", day=request.form.get("workout_date")))      # back to the same day
 
 
 @app.route("/trainee/cancel", methods=["POST"])
@@ -696,6 +721,19 @@ def cancel_registration():
     """Mark the registration as cancelled. It is not deleted and the payment is not returned."""
     try:
         slot_id, workout_date = read_workout_key()
+        registration = db.query_one("""
+            SELECT r.Amount_Paid, fs.Start_Time
+            FROM Registrations r
+            JOIN Fixed_Slots fs ON fs.Slot_ID = r.Slot_ID
+            WHERE r.Trainee_ID = %s AND r.Slot_ID = %s AND r.Workout_Date = %s AND r.Is_Cancelled = FALSE""",
+            (session["user_id"], slot_id, workout_date))
+        if registration and request.form.get("approved") != "1":
+            text = "אי אפשר להירשם שוב לאותו אימון."
+            if registration["Amount_Paid"]:
+                text += f" התשלום על האימון, {float(registration['Amount_Paid']):g} ₪, לא יוחזר."
+            start_time = hours(workout_date, registration["Start_Time"])["start_time"]
+            return confirm_page(f"לבטל את ההרשמה לאימון ב־{date_text(workout_date)} בשעה {start_time}?", text,
+                                "ביטול ההרשמה", url_for("my_area", _anchor="workouts"))
         changed = db.execute("""
             UPDATE Registrations r
             JOIN Fixed_Slots fs ON fs.Slot_ID = r.Slot_ID
@@ -836,13 +874,15 @@ def get_certifications(trainer_id):
 
 
 def show_trainers(form):
+    search = request.args.get("search", "").strip()
     type_names = [t["type_name"] for t in get_special_types()]
     rows = db.query("""
         SELECT t.*, (SELECT COUNT(*) FROM Workouts w JOIN Fixed_Slots fs ON fs.Slot_ID = w.Slot_ID
                      WHERE w.Trainer_ID = t.Trainer_ID
                        AND TIMESTAMP(w.Workout_Date, fs.Start_Time) > NOW()) AS Future_Workouts
         FROM Trainers t
-        ORDER BY t.F_Name, t.L_Name""")
+        WHERE CONCAT(t.F_Name, ' ', t.L_Name) LIKE %s
+        ORDER BY t.F_Name, t.L_Name""", (f"%{search}%",))
     active, removed = [], []
     for t in rows:
         trainer = {
@@ -862,7 +902,7 @@ def show_trainers(form):
                 for name in type_names]
             active.append(trainer)
     return render_template("manager/trainers.html", today=get_now().date().isoformat(), special_types=type_names,
-                           active=active, removed=removed, form=form)
+                           active=active, removed=removed, form=form, search=search)
 
 
 @app.route("/manager/trainers")
@@ -926,6 +966,13 @@ def update_certifications():
 @login_required("manager")
 def remove_trainer():
     """Save the removal date. The trainer's details and workouts stay in the database."""
+    if request.form.get("approved") != "1":
+        trainer = db.query_one("SELECT F_Name, L_Name FROM Trainers WHERE Trainer_ID = %s AND Removal_Date IS NULL",
+                               (request.form.get("trainer_id", ""),))
+        if trainer:
+            return confirm_page(f"להסיר את {trainer['F_Name']} {trainer['L_Name']} מהסטודיו?",
+                                "אחרי ההסרה אי אפשר לשבץ את המאמן לאימונים חדשים.",
+                                "הסרת המאמן", url_for("trainers", _anchor="list"))
     changed = db.execute("UPDATE Trainers SET Removal_Date = CURDATE() WHERE Trainer_ID = %s AND Removal_Date IS NULL",
                          (request.form.get("trainer_id", ""),))
     flash("המאמן הוסר. אימונים שכבר שובץ אליהם יתקיימו כמתוכנן, אלא אם מחליפים מאמן." if changed
@@ -938,9 +985,10 @@ def remove_trainer():
 @app.route("/manager/workouts")
 @login_required("manager")
 def workouts():
-    """Show all the fixed slots of one week, with or without a workout."""
+    """Show the fixed slots of one day, with or without a workout, and the week of that day."""
     now = get_now()
-    first = week_start(parse_date(request.args.get("week")) or now.date())
+    chosen = parse_date(request.args.get("day")) or now.date()
+    first = week_start(chosen)
     last = first + timedelta(days=6)
     scheduled = {(w["Slot_ID"], w["Workout_Date"]): w for w in db.query(
         WORKOUTS_SQL + " WHERE w.Workout_Date BETWEEN %(first)s AND %(last)s",
@@ -982,11 +1030,11 @@ def workouts():
     return render_template(
         "manager/workouts.html",
         week_text=f"{date_text(first)} עד {date_text(last)}",
-        week_start=first.isoformat(),
         prev_week=(first - timedelta(days=7)).isoformat(),
         next_week=(first + timedelta(days=7)).isoformat(),
         today=now.date().isoformat(),
         days=days,
+        day=days[(chosen - first).days],
         trainers=active_trainers,
         certified=[{"type_name": name, "trainers": people} for name, people in certified.items()])
 
@@ -1015,9 +1063,9 @@ def get_future_slot(slot_id, workout_date):
     return slot
 
 
-def back_to_week():
-    """Return to the week that the manager was working on."""
-    return redirect(url_for("workouts", week=request.form.get("workout_date")))
+def back_to_day():
+    """Return to the day that the manager was working on."""
+    return redirect(url_for("workouts", day=request.form.get("workout_date")))
 
 
 @app.route("/manager/workouts/add", methods=["POST"])
@@ -1035,7 +1083,7 @@ def add_workout():
         flash(str(error), "error")
     except mysql.connector.IntegrityError:
         flash("כבר נקבע אימון במועד הזה.", "error")
-    return back_to_week()
+    return back_to_day()
 
 
 @app.route("/manager/workouts/update", methods=["POST"])
@@ -1067,13 +1115,15 @@ def update_workout():
         flash("האימון עודכן." if changed else "לא היה שינוי באימון.", "success" if changed else "info")
     except InputError as error:
         flash(str(error), "error")
-    return back_to_week()
+    return back_to_day()
 
 
 # ----- Special workout types and prices -----
 
 def show_catalog(form):
-    return render_template("manager/catalog.html", special_types=get_special_types(), plans=get_plans(), form=form)
+    search = request.args.get("search", "").strip()
+    return render_template("manager/catalog.html", special_types=get_special_types(search), plans=get_plans(),
+                           form=form, search=search)
 
 
 @app.route("/manager/catalog")

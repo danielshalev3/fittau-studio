@@ -26,8 +26,30 @@
     </div>
 </section>
 
-<section>
-    <h2>סוגי האימונים המיוחדים</h2>
+<section class="panel">
+    <h2>יצירת סוג אימון חדש</h2>
+    <form class="form columns" method="post" action="{{ url_for('add_special_type') }}">
+        <label>שם האימון
+            <input type="text" name="type_name" maxlength="45" value="{{ form.type_name }}" required></label>
+        <label>דרגת קושי (1 עד 5)
+            <input type="number" name="difficulty_level" min="1" max="5" value="{{ form.difficulty_level }}" required></label>
+        <label>מספר משתתפים מירבי (1 עד 20)
+            <input type="number" name="max_participants" min="1" max="20" value="{{ form.max_participants }}" required></label>
+        <label>מחיר להרשמה בתשלום (₪)
+            <input type="number" name="price" min="1" max="999999" step="0.01" value="{{ form.price }}" required></label>
+        <button type="submit">יצירת סוג אימון</button>
+    </form>
+    <p class="hint">אחרי היצירה, מסמיכים מאמן בעמוד <a href="{{ url_for('trainers') }}">המאמנים</a>.</p>
+</section>
+
+<section id="list">
+    <h2>סוגי האימונים המיוחדים ({{ special_types|length }})</h2>
+    <form class="filters" method="get" action="{{ url_for('catalog', _anchor='list') }}">
+        <label>חיפוש אימון לפי שם
+            <input type="search" name="search" value="{{ search }}"></label>
+        <button type="submit">חיפוש</button>
+        {% if search %}<a href="{{ url_for('catalog', _anchor='list') }}">ניקוי</a>{% endif %}
+    </form>
     <div class="cards">
         {% for type in special_types %}
         <form class="card type-card" method="post" action="{{ url_for('update_special_type') }}">
@@ -46,23 +68,9 @@
                 {% else %}אין מאמן מוסמך, ולכן אי אפשר לקבוע אימון מהסוג הזה.{% endif %}</p>
             <button type="submit">שמירה</button>
         </form>
+        {% else %}
+        <p>{% if search %}לא נמצא אימון בשם הזה.{% else %}אין סוגי אימונים מיוחדים.{% endif %}</p>
         {% endfor %}
     </div>
-</section>
-
-<section class="panel">
-    <h2>יצירת סוג אימון חדש</h2>
-    <form class="form columns" method="post" action="{{ url_for('add_special_type') }}">
-        <label>שם האימון
-            <input type="text" name="type_name" maxlength="45" value="{{ form.type_name }}" required></label>
-        <label>דרגת קושי (1 עד 5)
-            <input type="number" name="difficulty_level" min="1" max="5" value="{{ form.difficulty_level }}" required></label>
-        <label>מספר משתתפים מירבי (1 עד 20)
-            <input type="number" name="max_participants" min="1" max="20" value="{{ form.max_participants }}" required></label>
-        <label>מחיר להרשמה בתשלום (₪)
-            <input type="number" name="price" min="1" max="999999" step="0.01" value="{{ form.price }}" required></label>
-        <button type="submit">יצירת סוג אימון</button>
-    </form>
-    <p class="hint">אחרי היצירה, מסמיכים מאמן בעמוד <a href="{{ url_for('trainers') }}">המאמנים</a>.</p>
 </section>
 {% endblock %}

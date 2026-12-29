@@ -26,35 +26,35 @@
 <h1>לוח אימונים</h1>
 
 <div class="week-nav">
-    <a class="button outline" href="{{ url_for('workouts', week=prev_week) }}">השבוע הקודם</a>
+    <a class="button outline" href="{{ url_for('workouts', day=prev_week) }}">השבוע הקודם</a>
     <h2>{{ week_text }}</h2>
-    <a class="button outline" href="{{ url_for('workouts', week=next_week) }}">השבוע הבא</a>
+    <a class="button outline" href="{{ url_for('workouts', day=next_week) }}">השבוע הבא</a>
 </div>
 <form class="filters" method="get" action="{{ url_for('workouts') }}">
-    <label>מעבר לתאריך <input type="date" name="week" value="{{ week_start }}" required></label>
+    <label>מעבר לתאריך <input type="date" name="day" value="{{ day.iso }}" required></label>
     <button type="submit" class="outline">מעבר</button>
 </form>
 
-<section class="board" data-board="workouts" data-initial="{{ request.args.get('week', '') }}" data-today="{{ today }}">
+<section class="board" id="board">
     <div class="day-strip">
-        <nav class="days week" aria-label="בחירת יום">
-            {% for day in days %}
-            <a href="#day-{{ day.iso }}" data-day="{{ day.iso }}" aria-label="יום {{ day.day_name }}, {{ day.date_text }}">
-                <span>{% if day.iso == today %}היום{% else %}{{ day.day_name }}{% endif %}</span>
-                <b>{{ day.number }}</b>
-                <small>{{ day.slots|selectattr('workout')|list|length }} מתוך {{ day.slots|length }}</small>
+        <nav class="days" aria-label="בחירת יום">
+            {% for d in days %}
+            <a href="{{ url_for('workouts', day=d.iso, _anchor='board') }}" {% if d.iso == day.iso %}aria-current="date"{% endif %}
+               aria-label="יום {{ d.day_name }}, {{ d.date_text }}">
+                <span>{% if d.iso == today %}היום{% else %}{{ d.day_name }}{% endif %}</span>
+                <b>{{ d.number }}</b>
+                <small>{{ d.slots|selectattr('workout')|list|length }} מתוך {{ d.slots|length }}</small>
             </a>
             {% endfor %}
         </nav>
     </div>
 
-    {% for day in days %}
-    <section class="day" id="day-{{ day.iso }}" data-panel="{{ day.iso }}">
+    <section class="day">
         <h3>יום {{ day.day_name }}, {{ day.number }} ב{{ day.month_name }}</h3>
         <ul class="rows">
         {% for slot in day.slots %}
         {% set w = slot.workout %}
-        <li class="row manage {% if not w %}open-slot{% endif %}" data-kind="{{ slot.kind }}">
+        <li class="row manage {% if not w %}open-slot{% endif %}">
             <p class="time"><b dir="ltr">{{ slot.start_time }}–{{ slot.end_time }}</b></p>
             {% if w %}
             <img src="{{ illustration(w.type_name) }}" alt="" width="68" height="64" loading="lazy">
@@ -87,11 +87,8 @@
         </li>
         {% endfor %}
         </ul>
-        <p class="no-rows" hidden>אין מועדים ביום הזה.</p>
+        {% if not day.slots %}<p class="no-rows">אין מועדים ביום הזה.</p>{% endif %}
     </section>
-    {% endfor %}
 </section>
 <p class="hint">המועדים הקבועים לא ניתנים לשינוי. החלפת מאמן לא מבטלת הרשמות. את סוג האימון המיוחד אפשר לשנות רק כשאין הרשמות פעילות.</p>
 {% endblock %}
-
-{% block scripts %}<script src="{{ url_for('static', filename='board.js') }}"></script>{% endblock %}

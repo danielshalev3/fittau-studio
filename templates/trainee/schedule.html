@@ -2,6 +2,7 @@
 {% block title %}לוח אימונים{% endblock %}
 
 {% macro dots(used, limit) %}<span class="dots" aria-hidden="true">{% for i in range(limit) %}<i {% if i < used %}class="on"{% endif %}></i>{% endfor %}</span>{% endmacro %}
+{% macro schedule_link(day, kind) %}{{ url_for('schedule', day=day, kind=kind or None, _anchor='board') }}{% endmacro %}
 
 {% block content %}
 {% if not membership_valid %}
@@ -30,7 +31,7 @@
             <input type="hidden" name="workout_date" value="{{ confirm.workout_date }}">
             <input type="hidden" name="approved_price" value="{{ confirm.price }}">
             <button type="submit">אישור תשלום והרשמה</button>
-            <a class="button outline" href="{{ url_for('schedule') }}">חזרה בלי להירשם</a>
+            <a class="button outline" href="{{ url_for('schedule', day=confirm.workout_date) }}">חזרה בלי להירשם</a>
         </form>
     </div>
 </section>
@@ -56,40 +57,41 @@
 </section>
 
 {% if has_workouts %}
-<section class="board" data-board="schedule">
+<section class="board" id="board">
     <div class="board-head">
         <h2>14 הימים הקרובים</h2>
-        <div class="chips" data-filter hidden>
-            <button type="button" data-kind="" aria-pressed="true">הכול</button>
-            <button type="button" data-kind="Regular" aria-pressed="false">רגילים</button>
-            <button type="button" data-kind="Special" aria-pressed="false">מיוחדים</button>
-        </div>
+        <nav class="chips" aria-label="סינון לפי סוג">
+            {% for value, text in [('', 'הכול'), ('Regular', 'רגילים'), ('Special', 'מיוחדים')] %}
+            <a href="{{ schedule_link(day.iso, value) }}" {% if value == kind %}aria-current="true"{% endif %}>{{ text }}</a>
+            {% endfor %}
+        </nav>
     </div>
 
     <div class="day-strip">
-        <button type="button" class="strip-arrow" data-scroll="-1" aria-label="השבוע הקודם" hidden>‹</button>
-        <nav class="days week" aria-label="בחירת יום">
-            {% for day in strip %}
-            {% if day.outside %}
-            <div class="outside" aria-hidden="true"><span>{{ day.day_name }}</span> <b>{{ day.number }}</b></div>
+        {% if prev_day %}<a class="strip-arrow" href="{{ schedule_link(prev_day, kind) }}" aria-label="השבוע הקודם">‹</a>
+        {% else %}<span class="strip-arrow"></span>{% endif %}
+        <nav class="days" aria-label="בחירת יום">
+            {% for d in strip %}
+            {% if d.outside %}
+            <div class="outside" aria-hidden="true"><span>{{ d.day_name }}</span> <b>{{ d.number }}</b></div>
             {% else %}
-            <a href="#day-{{ day.iso }}" data-day="{{ day.iso }}" {% if not day.workouts %}class="off"{% endif %}
-               aria-label="יום {{ day.day_name }}, {{ day.date_text }}">
-                <span>{% if day.iso == today %}היום{% else %}{{ day.day_name }}{% endif %}</span>
-                <b>{{ day.number }}</b>
+            <a href="{{ schedule_link(d.iso, kind) }}" {% if not d.workouts %}class="off"{% endif %}
+               {% if d.iso == day.iso %}aria-current="date"{% endif %} aria-label="יום {{ d.day_name }}, {{ d.date_text }}">
+                <span>{% if d.iso == today %}היום{% else %}{{ d.day_name }}{% endif %}</span>
+                <b>{{ d.number }}</b>
             </a>
             {% endif %}
             {% endfor %}
         </nav>
-        <button type="button" class="strip-arrow" data-scroll="1" aria-label="השבוע הבא" hidden>›</button>
+        {% if next_day %}<a class="strip-arrow" href="{{ schedule_link(next_day, kind) }}" aria-label="השבוע הבא">›</a>
+        {% else %}<span class="strip-arrow"></span>{% endif %}
     </div>
 
-    {% for day in days %}
-    <section class="day" id="day-{{ day.iso }}" data-panel="{{ day.iso }}">
+    <section class="day">
         <h3>יום {{ day.day_name }}, {{ day.number }} ב{{ day.month_name }}</h3>
         <ul class="rows">
-            {% for w in day.workouts %}
-            <li class="row" data-kind="{{ w.kind }}">
+            {% for w in shown %}
+            <li class="row">
                 <p class="time"><b dir="ltr">{{ w.start_time }}–{{ w.end_time }}</b> 60 דקות</p>
                 <img src="{{ illustration(w.type_name) }}" alt="" width="68" height="64" loading="lazy">
                 <div class="what">
@@ -126,9 +128,8 @@
             </li>
             {% endfor %}
         </ul>
-        <p class="no-rows" {% if day.workouts %}hidden{% endif %}>אין אימונים להצגה ביום הזה.</p>
+        {% if not shown %}<p class="no-rows">אין אימונים להצגה ביום הזה.</p>{% endif %}
     </section>
-    {% endfor %}
 </section>
 {% else %}
 <section class="empty">
@@ -139,5 +140,3 @@
 
 {% endif %}
 {% endblock %}
-
-{% block scripts %}<script src="{{ url_for('static', filename='board.js') }}"></script>{% endblock %}

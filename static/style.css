@@ -21,7 +21,6 @@
 
 /* ---------- Basic elements ---------- */
 * { box-sizing: border-box; }
-[hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
 body {
     margin: 0; min-height: 100vh; display: flex; flex-direction: column;
@@ -93,6 +92,10 @@ button.danger:hover { background: var(--pomegranate); border-color: var(--pomegr
 .on-dark .site-header .button { background: var(--shell); border-color: var(--shell); color: var(--ink); }
 .site-footer { display: grid; justify-items: center; gap: 12px; padding: 44px 24px 40px; background: var(--ink); color: var(--shell); text-align: center; }
 
+/* the link stays in the corner; the light ring keeps it visible on the dark footer */
+.to-top { position: fixed; left: 24px; bottom: 24px; z-index: 3; display: grid; place-items: center; width: 46px; height: 46px; border: 1.5px solid var(--shell); border-radius: 50%; background: var(--ink); color: var(--shell); font-size: 1.4rem; line-height: 1; text-decoration: none; }
+.to-top:hover { background: var(--palm); }
+
 /* ---------- Home page ---------- */
 .hero-scene { position: relative; height: clamp(430px, 56vw, 690px); overflow: hidden; background: var(--ink);
     /* the bottom edge is cut in the shape of a wave, so the page background shows below it */
@@ -139,14 +142,12 @@ main > section.about { margin-top: 40px; }
 .board-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .board-head h2 { margin: 0; }
 .chips { display: flex; gap: 6px; }
-.chips button { padding: 6px 16px; border-radius: 99px; background: transparent; color: var(--ink); border-color: var(--line); font-size: .95rem; }
-.chips button:hover { border-color: var(--ink); }
-.chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--shell); }
+.chips a { padding: 6px 16px; border: 1.5px solid var(--line); border-radius: 99px; font-size: .95rem; font-weight: 500; text-decoration: none; }
+.chips a:hover { border-color: var(--ink); }
+.chips a[aria-current] { background: var(--ink); border-color: var(--ink); color: var(--shell); }
 
 .day-strip { display: flex; align-items: center; gap: 8px; margin: 22px 0 26px; }
-.days { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: calc(100% / 7); overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; padding: 4px 0; }
-.days::-webkit-scrollbar { display: none; }
-.days > :nth-child(7n + 1) { scroll-snap-align: start; }
+.days { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); padding: 4px 0; }
 .days a, .days .outside { display: grid; justify-items: center; gap: 8px; text-decoration: none; font-size: .95rem; }
 .days b { display: grid; place-items: center; width: 56px; height: 56px; border: 1.5px solid var(--line); border-radius: 50%; font-size: 1.15rem; font-weight: 500; }
 .days a:hover b { border-color: var(--ink); }
@@ -158,7 +159,8 @@ main > section.about { margin-top: 40px; }
 .days a[aria-current] b { background: var(--saffron); border-color: var(--saffron); color: var(--ink); font-weight: 700; }
 .days small { color: var(--muted); font-size: .82rem; }
 .days a:focus-visible { outline-offset: -3px; border-radius: 12px; }
-.strip-arrow { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; border-color: transparent; background: transparent; color: var(--ink); font-size: 1.7rem; line-height: 1; }
+.strip-arrow { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 1.7rem; line-height: 1; text-decoration: none; }
+a.strip-arrow:hover { background: var(--ink); color: var(--shell); }
 
 .day h3 { padding-bottom: 14px; border-bottom: 1.5px solid var(--ink); font-size: 1.2rem; }
 .day + .day { margin-top: 32px; }
@@ -322,6 +324,7 @@ tbody tr:last-child td { border-bottom-color: transparent; }
 }
 @media (max-width: 640px) {
     main { padding: 20px 16px 64px; }
+    .to-top { left: 16px; bottom: 16px; }
     .site-header { padding: 14px 16px; gap: 10px 12px; }
     .on-dark .main-nav:has([href^="#"]) { display: none; }
     .user-menu { gap: 14px; }
@@ -348,9 +351,10 @@ tbody tr:last-child td { border-bottom-color: transparent; }
     .split-form { padding: 28px 20px 34px; }
     .confirm { grid-template-columns: 1fr; padding: 22px; }
     .stats { grid-template-columns: repeat(2, 1fr); }
-    .strip-arrow { display: none; }
+    .day-strip { gap: 2px; }
+    .strip-arrow { width: 24px; }
     .days a, .days .outside { font-size: .8rem; }
-    .days b { width: 42px; height: 42px; }
+    .days b { width: 36px; height: 36px; font-size: 1rem; }
     .days small { display: none; }
     .row, .row.manage, .row.open-slot, .area .row { grid-template-columns: 60px minmax(0, 1fr); }
     .row .time { grid-column: 1 / -1; display: flex; gap: 10px; align-items: baseline; }
